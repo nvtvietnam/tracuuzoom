@@ -303,6 +303,7 @@ h1{
   function showOk(data){
     hideAll();
     currentStt = data.stt;
+    logAttendance('lookup');
     els.zoomName.textContent = data.zoom_name;
     els.meetingId.textContent = data.meeting_id;
     els.passcode.textContent = data.passcode;
@@ -326,6 +327,12 @@ h1{
     });
     if(!res.ok) throw new Error('http_error');
     return res.json();
+  }
+
+  // Ghi nhận theo NGÀY để điểm danh từng buổi (hệ thống chưa cài thì tự bỏ qua).
+  function logAttendance(kind){
+    if(!COURSE_SLUG || !currentStt) return;
+    rpc('attendance_log_public', { p_course_slug: COURSE_SLUG, p_stt: currentStt, p_kind: kind }).catch(() => {});
   }
 
   async function doSearch(){
@@ -419,12 +426,14 @@ h1{
     // intercepting the native navigation in any way.
     if(COURSE_SLUG && currentStt){
       rpc('log_zoom_join', { p_course_slug: COURSE_SLUG, p_stt: currentStt }).catch(() => {});
+      logAttendance('join');
     }
   });
 
   els.btnJoinFallback.addEventListener('click', function(e){
     if(COURSE_SLUG && currentStt){
       rpc('log_zoom_join', { p_course_slug: COURSE_SLUG, p_stt: currentStt }).catch(() => {});
+      logAttendance('join');
     }
   });
 

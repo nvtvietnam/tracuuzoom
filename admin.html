@@ -182,6 +182,17 @@ td.nowrap{white-space:nowrap;}
 .course-item .meta{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
 .course-item .rename{display:flex;gap:6px;margin-top:8px;}
 
+/* ---------- Điểm danh ---------- */
+.att-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+.att-stat{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);text-align:left;cursor:pointer;color:var(--ink);}
+.att-stat.active{border-color:var(--brand);background:var(--brand-soft);}
+.att-stat b{font-size:22px;display:block;line-height:1.1;}
+.att-stat span{font-size:12.5px;font-weight:700;color:var(--muted);}
+.att-stat.present b{color:var(--ok);} .att-stat.check b{color:var(--warn);}
+.att-m{text-align:center;font-weight:800;}
+.att-m.present{color:var(--ok);} .att-m.check{color:var(--warn);background:var(--warn-soft);} .att-m.absent{color:var(--muted);font-weight:400;}
+th.att-col{text-align:center;}
+.att-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:10px 0 0;}
 @media (max-width:760px){
   .stats{grid-template-columns:1fr 1fr;}
   .two-col{grid-template-columns:1fr;}
@@ -221,6 +232,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
       <nav class="tabs" id="tabs">
         <button class="tab active" data-tab="overview">Tổng quan</button>
         <button class="tab" data-tab="students">Học viên <span class="count" id="tabCount">0</span></button>
+        <button class="tab" data-tab="attendance">Điểm danh <span class="count hidden" id="tabAttCount">0</span></button>
         <button class="tab" data-tab="import">Thêm danh sách</button>
         <button class="tab" data-tab="zoom">Phòng Zoom</button>
         <button class="tab" data-tab="courses">Quản lý lớp học <span class="count" id="tabCourseCount">0</span></button>
@@ -308,6 +320,23 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
           <button id="btnNext" class="btn-ghost">Sau &rarr;</button>
         </div>
         <p class="hint">Sửa trực tiếp trên bảng: dòng đang sửa sẽ đổi màu, bấm <b>Lưu</b> hoặc nhấn Enter để lưu dòng đó.</p>
+      </div>
+    </div>
+
+    <!-- ================= ĐIỂM DANH ================= -->
+    <div class="view" id="view-attendance">
+      <div id="attSetup"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Điểm danh theo buổi</h2><p class="desc"><b>Có mặt</b>: đã bấm vào Zoom từ trang tra cứu trong ngày đó. <b>Cần kiểm tra</b>: có tra cứu trong ngày nhưng chưa bấm vào Zoom. Số liệu tự ghi nhận, trang này tự làm mới mỗi phút.</p></div>
+          <div class="row-actions">
+            <button id="btnAttRefresh" class="btn-ghost">Làm mới</button>
+            <button id="btnAttExport" class="btn-secondary">Xuất Excel</button>
+          </div>
+        </div>
+        <div class="chips" id="attDays"></div>
+        <div class="toolbar"><input id="attSearch" type="search" placeholder="Tìm theo STT, tên, mã tra cứu… (gõ không dấu cũng được)"></div>
+        <div id="attBody"></div>
       </div>
     </div>
 
@@ -428,6 +457,8 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
   let pendingImport = null;   // danh sách đã đọc từ file, chờ xác nhận
   let slugTouched = false;
   let renamingSlug = null;
+  let att = { ready: false, missing: false, rows: [], hiddenDays: {}, day: null, filter: 'all', search: '', showHidden: false };
+  let attToken = 0;
 
   const el = (id) => document.getElementById(id);
   const store = {
@@ -580,6 +611,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
     renderImportLabels();
     renderZoom();
     renderCourses();
+    renderAttendance();
   }
 
   function renderHeader(){
@@ -808,6 +840,314 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
     });
   }
 
+  /* ---------------- Điểm danh ---------------- */
+  const ATT_SQL = `create table if not exists public.zoom_attendance (
+  course_slug text not null,
+  stt integer not null,
+  day date not null,
+  looked_count integer not null default 0,
+  looked_at timestamptz,
+  joined_count integer not null default 0,
+  joined_at timestamptz,
+  manual text,
+  manual_at timestamptz,
+  primary key (course_slug, stt, day)
+);
+create table if not exists public.zoom_attendance_days (
+  course_slug text not null,
+  day date not null,
+  hidden boolean not null default false,
+  primary key (course_slug, day)
+);
+alter table public.zoom_attendance enable row level security;
+alter table public.zoom_attendance_days enable row level security;
+
+create or replace function public.attendance_log_public(p_course_slug text, p_stt integer, p_kind text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_day date := (now() at time zone 'Asia/Ho_Chi_Minh')::date;
+begin
+  if p_stt is null or p_stt < 1 or p_stt > 1000000 or p_kind is null or p_kind not in ('lookup','join') then
+    return jsonb_build_object('status','bad_request');
+  end if;
+  if not exists (
+    select 1 from jsonb_array_elements(coalesce((list_courses_public()::jsonb)->'courses', '[]'::jsonb)) c
+    where c->>'slug' = p_course_slug) then
+    return jsonb_build_object('status','not_found');
+  end if;
+  if p_kind = 'lookup' then
+    insert into zoom_attendance(course_slug, stt, day, looked_count, looked_at)
+    values (p_course_slug, p_stt, v_day, 1, now())
+    on conflict (course_slug, stt, day) do update
+      set looked_count = zoom_attendance.looked_count + 1, looked_at = now();
+  else
+    insert into zoom_attendance(course_slug, stt, day, joined_count, joined_at)
+    values (p_course_slug, p_stt, v_day, 1, now())
+    on conflict (course_slug, stt, day) do update
+      set joined_count = zoom_attendance.joined_count + 1, joined_at = now();
+  end if;
+  return jsonb_build_object('status','ok');
+exception when others then
+  return jsonb_build_object('status','error');
+end $$;
+
+create or replace function public.admin_list_attendance(p_password text, p_course_slug text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((admin_list_courses(p_password)::jsonb)->>'status','') <> 'ok' then
+    return jsonb_build_object('status','unauthorized');
+  end if;
+  return jsonb_build_object('status','ok',
+    'rows', coalesce((select jsonb_agg(to_jsonb(t)) from (
+        select stt, day, looked_count, looked_at, joined_count, joined_at, manual
+        from zoom_attendance where course_slug = p_course_slug) t), '[]'::jsonb),
+    'days', coalesce((select jsonb_agg(to_jsonb(t)) from (
+        select day, hidden from zoom_attendance_days where course_slug = p_course_slug) t), '[]'::jsonb));
+end $$;
+
+create or replace function public.admin_set_attendance(p_password text, p_course_slug text, p_stt integer, p_day date, p_manual text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((admin_list_courses(p_password)::jsonb)->>'status','') <> 'ok' then
+    return jsonb_build_object('status','unauthorized');
+  end if;
+  if p_stt is null or p_day is null or (p_manual is not null and p_manual not in ('present','absent')) then
+    return jsonb_build_object('status','bad_request');
+  end if;
+  insert into zoom_attendance(course_slug, stt, day, manual, manual_at)
+  values (p_course_slug, p_stt, p_day, p_manual, now())
+  on conflict (course_slug, stt, day) do update set manual = excluded.manual, manual_at = now();
+  return jsonb_build_object('status','ok');
+end $$;
+
+create or replace function public.admin_set_attendance_day(p_password text, p_course_slug text, p_day date, p_hidden boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((admin_list_courses(p_password)::jsonb)->>'status','') <> 'ok' then
+    return jsonb_build_object('status','unauthorized');
+  end if;
+  insert into zoom_attendance_days(course_slug, day, hidden)
+  values (p_course_slug, p_day, coalesce(p_hidden, false))
+  on conflict (course_slug, day) do update set hidden = excluded.hidden;
+  return jsonb_build_object('status','ok');
+end $$;
+
+grant execute on function public.attendance_log_public(text, integer, text) to anon, authenticated;
+grant execute on function public.admin_list_attendance(text, text) to anon, authenticated;
+grant execute on function public.admin_set_attendance(text, text, integer, date, text) to anon, authenticated;
+grant execute on function public.admin_set_attendance_day(text, text, date, boolean) to anon, authenticated;`;
+  const VN_TZ = 'Asia/Ho_Chi_Minh';
+  function vnDay(iso){ return new Date(iso).toLocaleDateString('en-CA', { timeZone: VN_TZ }); }
+  function vnTime(iso){ return new Date(iso).toLocaleTimeString('vi-VN', { timeZone: VN_TZ, hour: '2-digit', minute: '2-digit' }); }
+  function dayLabel(d){
+    const p = d.split('-');
+    const wd = ['CN','T2','T3','T4','T5','T6','T7'][new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()];
+    return `${wd} ${p[2]}/${p[1]}`;
+  }
+  const ATT_TEXT = { present: 'Có mặt', check: 'Cần kiểm tra', absent: 'Vắng' };
+
+  async function loadAttendance(silent){
+    if(!ADMIN_PW || !currentCourseSlug) return;
+    const token = ++attToken, slug = currentCourseSlug;
+    try{
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_list_attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+        body: JSON.stringify({ p_password: ADMIN_PW, p_course_slug: slug }),
+      });
+      if(token !== attToken) return;
+      if(res.status === 404){ att.missing = true; att.ready = false; }
+      else if(res.ok){
+        const data = await res.json();
+        if(token !== attToken) return;
+        if(data.status === 'ok'){
+          att.missing = false; att.ready = true; att.rows = data.rows || []; att.hiddenDays = {};
+          (data.days || []).forEach(d => { if(d.hidden) att.hiddenDays[d.day] = true; });
+        }
+      } else if(!silent) toast('Không tải được điểm danh', true);
+    }catch(e){ if(!silent && token === attToken) toast('Lỗi kết nối', true); }
+    if(token === attToken) renderAttendance();
+  }
+
+  /* Gộp nhật ký theo ngày với mốc "lần gần nhất" đang lưu ở từng học viên (để có số liệu của ngày gần nhất trước khi bật tính năng). */
+  function attIndex(){
+    const idx = {};
+    const get = (stt, day) => idx[stt + '|' + day] || (idx[stt + '|' + day] = { looked: 0, lookedAt: null, joined: 0, joinedAt: null, manual: null });
+    att.rows.forEach(r => {
+      const x = get(r.stt, r.day);
+      x.looked = r.looked_count || 0; x.lookedAt = r.looked_at || null;
+      x.joined = r.joined_count || 0; x.joinedAt = r.joined_at || null; x.manual = r.manual || null;
+    });
+    students.forEach(r => {
+      if(r.retrieved_at){ const x = get(r.stt, vnDay(r.retrieved_at)); if(!x.looked){ x.looked = 1; x.lookedAt = r.retrieved_at; } }
+      if(r.zoom_joined_at){ const x = get(r.stt, vnDay(r.zoom_joined_at)); if(!x.joined){ x.joined = 1; x.joinedAt = r.zoom_joined_at; } }
+    });
+    return idx;
+  }
+  function attStatus(x){
+    if(!x) return 'absent';
+    if(x.manual === 'present') return 'present';
+    if(x.manual === 'absent') return 'absent';
+    if(x.joined > 0) return 'present';
+    if(x.looked > 0) return 'check';
+    return 'absent';
+  }
+  function attAllDays(idx){
+    const set = {};
+    const valid = new Set(students.map(r => String(r.stt)));
+    Object.keys(idx).forEach(k => { const p = k.split('|'); const x = idx[k]; if(valid.has(p[0]) && (x.looked || x.joined || x.manual)) set[p[1]] = true; });
+    return Object.keys(set).sort();
+  }
+  function attSessions(idx){ return attAllDays(idx).filter(d => att.showHidden || !att.hiddenDays[d]); }
+  function attMatch(r){
+    const q = norm(att.search.trim());
+    return !q || norm(`${r.stt} ${r.full_name || ''} ${r.search_key1 || ''} ${r.search_key2 || ''} ${r.zoom_name || ''}`).includes(q);
+  }
+
+  function renderAttendance(){
+    const setup = el('attSetup');
+    if(att.missing){
+      if(!setup.dataset.shown){
+        setup.dataset.shown = '1';
+        setup.innerHTML = `<div class="panel"><div class="panel-head"><h2>Bật điểm danh theo từng buổi (làm một lần)</h2></div>
+          <p class="desc" style="margin:0 0 10px;">Hệ thống hiện chỉ nhớ <b>lần gần nhất</b> mỗi người tra cứu / vào Zoom, nên bên dưới mới có số liệu của ngày gần nhất. Bật tính năng này để từ nay mỗi buổi được ghi riêng và cộng dồn hết khóa.</p>
+          <ol class="muted" style="padding-left:20px;margin:0 0 10px;"><li>Mở Supabase → dự án của lớp → SQL Editor → New query.</li><li>Bấm “Sao chép đoạn lệnh”, dán vào rồi bấm Run.</li><li>Quay lại đây và tải lại trang.</li></ol>
+          <button id="btnAttCopySql" class="btn-secondary">Sao chép đoạn lệnh</button></div>`;
+        document.getElementById('btnAttCopySql').addEventListener('click', () => copyText(ATT_SQL));
+      }
+    } else { setup.innerHTML = ''; delete setup.dataset.shown; }
+
+    const idx = attIndex();
+    const allDays = attAllDays(idx);
+    const sessions = attSessions(idx);
+    if(att.day !== 'all' && !sessions.includes(att.day)) att.day = sessions.length ? sessions[sessions.length - 1] : null;
+    const hiddenCount = allDays.filter(d => att.hiddenDays[d]).length;
+
+    const dayStat = (d) => { let p = 0, c = 0; students.forEach(r => { const st = attStatus(idx[r.stt + '|' + d]); if(st === 'present') p++; else if(st === 'check') c++; }); return { p, c }; };
+    const stats = {}; sessions.forEach(d => stats[d] = dayStat(d));
+    el('attDays').innerHTML =
+      `<button class="chip ${att.day === 'all' ? 'active' : ''}" data-att-day="all">Tổng hợp cả khóa (${sessions.length} buổi)</button>` +
+      sessions.slice().reverse().map(d => `<button class="chip ${att.day === d ? 'active' : ''}" data-att-day="${d}">${esc(dayLabel(d))} · ${stats[d].p} có mặt${stats[d].c ? ` · ${stats[d].c} cần kiểm tra` : ''}${att.hiddenDays[d] ? ' · đã ẩn' : ''}</button>`).join('') +
+      (hiddenCount ? `<button class="chip" data-att-showhidden="1">${att.showHidden ? 'Giấu các ngày đã ẩn' : `Hiện ${hiddenCount} ngày đã ẩn`}</button>` : '');
+
+    const today = vnDay(new Date().toISOString());
+    const tc = el('tabAttCount');
+    const todayCheck = sessions.includes(today) ? stats[today].c : 0;
+    tc.textContent = todayCheck; tc.classList.toggle('hidden', !todayCheck);
+    tc.title = 'Số người cần kiểm tra hôm nay';
+
+    const body = el('attBody');
+    if(students.length === 0){ body.innerHTML = '<div class="empty">Lớp chưa có học viên.</div>'; return; }
+    if(sessions.length === 0){ body.innerHTML = '<div class="empty">Chưa có buổi nào được ghi nhận. Khi học viên tra cứu và bấm vào Zoom, buổi học sẽ tự hiện ở đây.</div>'; return; }
+    if(att.day === 'all' || !att.day) renderAttMatrix(body, idx, sessions);
+    else renderAttDay(body, idx, att.day);
+  }
+
+  function renderAttDay(body, idx, day){
+    const rows = students.map(r => ({ r, x: idx[r.stt + '|' + day] || null })).map(o => (o.st = attStatus(o.x), o));
+    const n = { present: 0, check: 0, absent: 0 }; rows.forEach(o => n[o.st]++);
+    const list = rows.filter(o => (att.filter === 'all' || o.st === att.filter) && attMatch(o.r));
+    const stat = (k, label) => `<button class="att-stat ${k} ${att.filter === k ? 'active' : ''}" data-att-filter="${k}"><b>${n[k]}</b><span>${label}</span></button>`;
+    const off = att.missing ? 'disabled title="Cần bật điểm danh theo buổi trước"' : '';
+    const LIMIT = 300;
+    body.innerHTML = `
+      <div class="att-stats">${stat('present', `Có mặt · ${pct(n.present, rows.length)}%`)}${stat('check', 'Cần kiểm tra')}${stat('absent', 'Vắng')}</div>
+      <div class="row-actions" style="margin-bottom:12px;">
+        <span class="muted small">Buổi ${esc(dayLabel(day))}/${esc(day.slice(0, 4))}${att.filter !== 'all' ? ` · đang lọc: ${ATT_TEXT[att.filter]}` : ''}</span>
+        ${att.filter !== 'all' ? '<button class="btn-mini" data-att-filter="all">Bỏ lọc</button>' : ''}
+        <button class="btn-mini" data-att-hide="${day}" data-hidden="${att.hiddenDays[day] ? '0' : '1'}" ${off}>${att.hiddenDays[day] ? 'Tính lại ngày này là buổi học' : 'Không phải buổi học (ẩn ngày này)'}</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>STT</th><th>Họ tên</th><th>${esc(key1Label())}</th><th>Tên vào Zoom</th><th>Tra cứu</th><th>Bấm vào Zoom</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>${list.slice(0, LIMIT).map(o => { const r = o.r, x = o.x || {};
+          return `<tr>
+            <td class="nowrap"><b>${esc(r.stt)}</b></td><td>${esc(r.full_name || '')}</td><td>${esc(r.search_key1 || '')}</td><td>${esc(r.zoom_name || '')}</td>
+            <td class="nowrap">${x.looked ? `${x.lookedAt ? esc(vnTime(x.lookedAt)) : ''} <span class="muted small">${x.looked} lần</span>` : '<span class="muted">—</span>'}</td>
+            <td class="nowrap">${x.joined ? `${x.joinedAt ? esc(vnTime(x.joinedAt)) : ''} <span class="muted small">${x.joined} lần</span>` : '<span class="muted">—</span>'}</td>
+            <td class="nowrap"><span class="badge ${o.st === 'present' ? 'ok' : o.st === 'check' ? 'warn' : 'off'}">${ATT_TEXT[o.st]}</span>${x.manual ? ' <span class="muted small">chỉnh tay</span>' : ''}</td>
+            <td class="nowrap">
+              ${o.st !== 'present' ? `<button class="btn-mini" data-att-set="present" data-stt="${esc(r.stt)}" ${off}>Xác nhận có mặt</button>` : ''}
+              ${o.st !== 'absent' ? `<button class="btn-mini" data-att-set="absent" data-stt="${esc(r.stt)}" ${off}>Tính vắng</button>` : ''}
+              ${x.manual ? `<button class="btn-mini" data-att-set="" data-stt="${esc(r.stt)}" ${off}>Bỏ chỉnh tay</button>` : ''}
+            </td></tr>`; }).join('')}</tbody>
+      </table>${list.length === 0 ? '<div class="empty">Không có ai khớp.</div>' : ''}</div>
+      ${list.length > LIMIT ? `<p class="hint">Đang hiện ${LIMIT}/${list.length} người. Dùng ô tìm kiếm hoặc bộ lọc để thu hẹp, hoặc Xuất Excel để xem đủ.</p>` : ''}`;
+  }
+
+  function attSummary(idx, sessions){
+    return students.map(r => {
+      const cells = sessions.map(d => attStatus(idx[r.stt + '|' + d]));
+      return { r, cells, present: cells.filter(c => c === 'present').length, check: cells.filter(c => c === 'check').length };
+    });
+  }
+  function renderAttMatrix(body, idx, sessions){
+    const list = attSummary(idx, sessions).filter(o => attMatch(o.r));
+    const SYM = { present: '✓', check: '?', absent: '–' };
+    const LIMIT = 300;
+    body.innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>STT</th><th>Họ tên</th>${sessions.map(d => `<th class="att-col">${esc(dayLabel(d).split(' ')[1])}</th>`).join('')}<th>Có mặt</th><th>Cần kiểm tra</th></tr></thead>
+        <tbody>${list.slice(0, LIMIT).map(o => `<tr>
+          <td class="nowrap"><b>${esc(o.r.stt)}</b></td><td class="nowrap">${esc(o.r.full_name || '')}</td>
+          ${o.cells.map((c, i) => `<td class="att-m ${c}" title="${esc(dayLabel(sessions[i]))}: ${ATT_TEXT[c]}">${SYM[c]}</td>`).join('')}
+          <td class="nowrap"><b>${o.present}/${sessions.length}</b> <span class="muted small">${pct(o.present, sessions.length)}%</span></td>
+          <td>${o.check || '<span class="muted">0</span>'}</td></tr>`).join('')}</tbody>
+      </table>${list.length === 0 ? '<div class="empty">Không có ai khớp.</div>' : ''}</div>
+      <div class="att-legend"><span><b style="color:var(--ok)">✓</b> Có mặt</span><span><b style="color:var(--warn)">?</b> Cần kiểm tra (bấm vào ngày đó ở trên để xử lý)</span><span>– Vắng</span></div>
+      ${list.length > LIMIT ? `<p class="hint">Đang hiện ${LIMIT}/${list.length} người. Dùng ô tìm kiếm để thu hẹp, hoặc Xuất Excel để xem đủ.</p>` : ''}`;
+  }
+
+  async function attSetManual(stt, value){
+    const day = att.day;
+    try{
+      const data = await rpc('admin_set_attendance', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_stt: stt, p_day: day, p_manual: value || null });
+      if(data.status === 'ok'){
+        let row = att.rows.find(r => r.stt === stt && r.day === day);
+        if(!row){ row = { stt, day, looked_count: 0, looked_at: null, joined_count: 0, joined_at: null, manual: null }; att.rows.push(row); }
+        row.manual = value || null;
+        toast(value === 'present' ? `Đã xác nhận STT ${stt} có mặt` : value === 'absent' ? `Đã tính STT ${stt} vắng` : `Đã bỏ chỉnh tay STT ${stt}`);
+        renderAttendance();
+      } else toast('Không lưu được: ' + data.status, true);
+    }catch(e){ toast('Lỗi kết nối', true); }
+  }
+  async function attSetDayHidden(day, hidden){
+    try{
+      const data = await rpc('admin_set_attendance_day', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_day: day, p_hidden: hidden });
+      if(data.status === 'ok'){
+        if(hidden) att.hiddenDays[day] = true; else delete att.hiddenDays[day];
+        toast(hidden ? 'Đã ẩn ngày này khỏi điểm danh' : 'Đã tính lại ngày này là buổi học');
+        renderAttendance();
+      } else toast('Không lưu được: ' + data.status, true);
+    }catch(e){ toast('Lỗi kết nối', true); }
+  }
+
+  function exportAttendance(){
+    const c = currentCourse();
+    if(!c || students.length === 0){ toast('Chưa có dữ liệu để xuất', true); return; }
+    const idx = attIndex(), sessions = attSessions(idx);
+    if(sessions.length === 0){ toast('Chưa có buổi nào để xuất', true); return; }
+    const wb = XLSX.utils.book_new();
+    const sum = attSummary(idx, sessions).map(o => {
+      const row = { 'STT': o.r.stt, 'Họ tên': o.r.full_name || '', [key1Label()]: o.r.search_key1 || '', 'Tên vào Zoom': o.r.zoom_name || '' };
+      sessions.forEach((d, i) => { row[dayLabel(d).split(' ')[1] + '/' + d.slice(0, 4)] = ATT_TEXT[o.cells[i]]; });
+      row['Số buổi có mặt'] = o.present; row['Số buổi cần kiểm tra'] = o.check; row['Tổng số buổi'] = sessions.length;
+      row['Tỷ lệ có mặt (%)'] = pct(o.present, sessions.length);
+      return row;
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'Tổng hợp');
+    const days = att.day === 'all' ? [] : [att.day];
+    days.forEach(d => {
+      const rows = students.map(r => { const x = idx[r.stt + '|' + d] || {};
+        return { 'STT': r.stt, 'Họ tên': r.full_name || '', [key1Label()]: r.search_key1 || '', 'Tên vào Zoom': r.zoom_name || '',
+          'Số lần tra cứu': x.looked || 0, 'Giờ tra cứu gần nhất': x.lookedAt ? vnTime(x.lookedAt) : '',
+          'Số lần bấm vào Zoom': x.joined || 0, 'Giờ bấm vào Zoom gần nhất': x.joinedAt ? vnTime(x.joinedAt) : '',
+          'Trạng thái': ATT_TEXT[attStatus(idx[r.stt + '|' + d])], 'Chỉnh tay': x.manual ? 'Có' : '' }; });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Buổi ' + d.slice(8) + '-' + d.slice(5, 7));
+    });
+    const courseName = c.name ? c.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'lop_hoc';
+    XLSX.writeFile(wb, `diem_danh_${courseName}.xlsx`);
+    toast('Đã xuất file điểm danh');
+  }
+
   /* ---------------- Điều hướng ---------------- */
   function showTab(name){
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
@@ -821,10 +1161,13 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
     page = 0; currentSearch = ''; currentFilter = 'all';
     el('search').value = '';
     students = [];
+    att = { ready: false, missing: att.missing, rows: [], hiddenDays: {}, day: null, filter: 'all', search: '', showHidden: false };
+    el('attSearch').value = '';
     resetImport();
     closeAddBox();
     renderAll();
     loadStudents();
+    loadAttendance();
   }
 
   /* ---------------- Lớp học ---------------- */
@@ -1125,6 +1468,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
       const savedTab = store.get('tab');
       showTab(courses.length === 0 ? 'courses' : (document.getElementById('view-' + savedTab) ? savedTab : 'overview'));
       loadStudents();
+      loadAttendance();
     }catch(e){
       el('gateError').textContent = 'Có lỗi kết nối, thử lại.';
       el('gateError').classList.remove('hidden');
@@ -1174,6 +1518,28 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
   el('btnUpsert').addEventListener('click', upsertFromForm);
   el('e_stt').addEventListener('input', updateSttHint);
   ['e_name','e_stk','e_phone','e_zoom'].forEach(id => el(id).addEventListener('keydown', (e) => { if(e.key === 'Enter') upsertFromForm(); }));
+
+  el('view-attendance').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if(!t || t.disabled) return;
+    if(t.dataset.attDay){ att.day = t.dataset.attDay; att.filter = 'all'; renderAttendance(); }
+    else if(t.dataset.attShowhidden){ att.showHidden = !att.showHidden; renderAttendance(); }
+    else if(t.dataset.attFilter){ att.filter = att.filter === t.dataset.attFilter ? 'all' : t.dataset.attFilter; renderAttendance(); }
+    else if(t.dataset.attSet !== undefined){ attSetManual(parseInt(t.dataset.stt, 10), t.dataset.attSet); }
+    else if(t.dataset.attHide){
+      const hide = t.dataset.hidden === '1';
+      if(!hide || confirm('Ẩn ngày này khỏi điểm danh? Số liệu vẫn được giữ, bạn có thể hiện lại bất cứ lúc nào.')) attSetDayHidden(t.dataset.attHide, hide);
+    }
+  });
+  let attSearchTimer = null;
+  el('attSearch').addEventListener('input', () => { clearTimeout(attSearchTimer); attSearchTimer = setTimeout(() => { att.search = el('attSearch').value; renderAttendance(); }, 150); });
+  el('btnAttRefresh').addEventListener('click', async () => { await Promise.all([loadStudents(), loadAttendance()]); toast('Đã làm mới dữ liệu'); });
+  el('btnAttExport').addEventListener('click', exportAttendance);
+  // Tự làm mới mỗi phút khi đang mở thẻ Điểm danh
+  setInterval(() => {
+    if(!ADMIN_PW || document.visibilityState !== 'visible') return;
+    if(!el('view-attendance').classList.contains('active')) return;
+    loadAttendance(true);
+  }, 60000);
 
   const drop = el('drop');
   drop.addEventListener('click', () => el('importFile').click());
