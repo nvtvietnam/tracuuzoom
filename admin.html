@@ -90,7 +90,7 @@ a{color:var(--brand);}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
 .field.wide{grid-column:1 / -1;}
 .field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px;}
-input[type=text],input[type=number],input[type=password],input[type=search],select{
+input[type=text],input[type=number],input[type=password],input[type=search],input[type=date],select{
   width:100%;padding:10px 11px;font-size:14px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none;font-family:inherit;}
 input:focus,select:focus{border-color:var(--brand);}
 .hint{font-size:12.5px;color:var(--muted);margin-top:5px;}
@@ -182,6 +182,11 @@ td.nowrap{white-space:nowrap;}
 .course-item .meta{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
 .course-item .rename{display:flex;gap:6px;margin-top:8px;}
 
+.sched-box{border-top:1px dashed var(--line);margin:4px 0 14px;padding-top:14px;}
+.sched-box h3{font-size:14.5px;}
+.se-days .chip{padding:5px 10px;font-size:12.5px;}
+.se-days .chip.up{border-style:dashed;}
+.se-wd .chip{min-width:44px;}
 /* ---------- Điểm danh ---------- */
 .att-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
 .att-stat{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);text-align:left;cursor:pointer;color:var(--ink);}
@@ -334,6 +339,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
             <button id="btnAttExport" class="btn-secondary">Xuất Excel</button>
           </div>
         </div>
+        <div id="attSchedInfo" class="hint" style="margin:0 0 10px;"></div>
         <div class="chips" id="attDays"></div>
         <div class="toolbar"><input id="attSearch" type="search" placeholder="Tìm theo STT, tên, mã tra cứu… (gõ không dấu cũng được)"></div>
         <div id="attBody"></div>
@@ -424,12 +430,25 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
             <div class="field"><label>Meeting ID</label><input id="nc_id" type="text"></div>
             <div class="field"><label>Passcode</label><input id="nc_pass" type="text"></div>
           </div>
+          <div class="sched-box">
+            <h3>Lịch học <span class="muted small" style="font-weight:400;">(không bắt buộc, sửa lại sau được)</span></h3>
+            <p class="muted small" style="margin:2px 0 10px;">Có lịch thì điểm danh tính đúng theo các ngày học: ai không tra cứu trong ngày học sẽ bị tính vắng. Không nhập lịch thì ngày nào có người tra cứu sẽ tự thành một buổi.</p>
+            <div id="ncSched"></div>
+          </div>
           <div class="row-actions">
             <button id="btnCreateCourse" class="btn-primary">Tạo lớp</button>
             <button id="btnCancelNewCourse" class="btn-ghost">Đóng</button>
           </div>
         </div>
 
+        <div id="schedPanel" class="add-box hidden">
+          <div class="panel-head"><h2 id="schedTitle">Lịch học</h2></div>
+          <div id="schedEditor"></div>
+          <div class="row-actions" style="margin-top:12px;">
+            <button id="btnSchedSave" class="btn-primary">Lưu lịch học</button>
+            <button id="btnSchedClose" class="btn-ghost">Đóng</button>
+          </div>
+        </div>
         <div class="course-list" id="courseList"></div>
       </div>
     </div>
@@ -457,7 +476,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
   let pendingImport = null;   // danh sách đã đọc từ file, chờ xác nhận
   let slugTouched = false;
   let renamingSlug = null;
-  let att = { ready: false, missing: false, rows: [], hiddenDays: {}, day: null, filter: 'all', search: '', showHidden: false };
+  let att = { ready: false, missing: false, rows: [], hiddenDays: {}, scheduled: {}, schedOld: false, day: null, filter: 'all', search: '', showHidden: false };
   let attToken = 0;
 
   const el = (id) => document.getElementById(id);
@@ -826,6 +845,7 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
           ${isCurrent ? '' : '<button class="btn-secondary act-select">Quản lý lớp này</button>'}
           <button class="btn-ghost act-rename">Đổi tên</button>
           ${isDefault ? '' : '<button class="btn-ghost act-default">Đặt mặc định</button>'}
+          <button class="btn-ghost act-sched">Lịch học</button>
           <button class="btn-ghost act-copy">Chép link</button>
         </div>`;
       const q = (s) => div.querySelector(s);
@@ -835,9 +855,122 @@ td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190p
       q('.act-rename-save').addEventListener('click', () => renameCourse(c, q('.rename-input').value.trim()));
       q('.rename-input').addEventListener('keydown', (e) => { if(e.key === 'Enter') renameCourse(c, q('.rename-input').value.trim()); });
       if(q('.act-default')) q('.act-default').addEventListener('click', () => setDefaultCourse(c.slug));
+      q('.act-sched').addEventListener('click', () => openSchedule(c));
       q('.act-copy').addEventListener('click', () => copyText(lookupUrl(c.slug)));
       box.appendChild(div);
     });
+  }
+
+  /* ---------------- Lịch học ---------------- */
+  function dAdd(d, n){ const p = d.split('-'); const t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return t.toISOString().slice(0, 10); }
+  function dWd(d){ const p = d.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); }
+  function dFull(d){ return d.slice(8) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4); }
+
+  /* Ô soạn lịch dùng chung cho "Thêm lớp mới" và "Lịch học" của lớp đã có. */
+  function schedEditor(root){
+    let days = new Set();
+    const WD = [[1,'T2'],[2,'T3'],[3,'T4'],[4,'T5'],[5,'T6'],[6,'T7'],[0,'CN']];
+    root.innerHTML = `
+      <div class="grid">
+        <div class="field"><label>Ngày bắt đầu</label><input type="date" class="se-start"></div>
+        <div class="field"><label>Số buổi</label><input type="number" class="se-count" min="1" max="200" placeholder="vd: 12"></div>
+        <div class="field wide"><label>Học vào các thứ</label><div class="chips se-wd" style="margin-bottom:0;">${WD.map(w => `<button type="button" class="chip" data-wd="${w[0]}">${w[1]}</button>`).join('')}</div></div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn-secondary se-gen">Tạo lịch tự động</button>
+        <input type="date" class="se-one" style="width:auto;">
+        <button type="button" class="btn-ghost se-add">+ Thêm 1 ngày (học bù)</button>
+        <button type="button" class="btn-ghost se-clear">Xoá hết</button>
+      </div>
+      <div class="hint se-sum"></div>
+      <div class="chips se-days" style="margin:8px 0 0;"></div>`;
+    const q = (c) => root.querySelector(c);
+    function render(){
+      const list = [...days].sort(), today = attToday();
+      q('.se-sum').textContent = list.length
+        ? `${list.length} buổi · từ ${dFull(list[0])} đến ${dFull(list[list.length - 1])} · đã qua ${list.filter(d => d <= today).length} buổi. Bấm vào một ngày để bỏ ngày đó (nghỉ lễ, hoãn).`
+        : 'Chưa có ngày học nào. Chọn ngày bắt đầu, các thứ học, số buổi rồi bấm “Tạo lịch tự động”.';
+      q('.se-days').innerHTML = list.map(d => `<button type="button" class="chip ${d > today ? 'up' : ''}" data-rm="${d}" title="Bấm để bỏ ngày này">${esc(dayLabel(d))} ✕</button>`).join('');
+    }
+    root.addEventListener('click', (e) => {
+      const t = e.target.closest('button'); if(!t) return;
+      if(t.dataset.wd !== undefined){ t.classList.toggle('active'); return; }
+      if(t.dataset.rm){ days.delete(t.dataset.rm); render(); return; }
+      if(t.classList.contains('se-clear')){ days = new Set(); render(); return; }
+      if(t.classList.contains('se-add')){
+        const d = q('.se-one').value;
+        if(!d){ toast('Chọn ngày cần thêm trước', true); return; }
+        days.add(d); q('.se-one').value = ''; render(); return;
+      }
+      if(t.classList.contains('se-gen')){
+        const start = q('.se-start').value, count = parseInt(q('.se-count').value, 10);
+        const wds = [...root.querySelectorAll('.se-wd .chip.active')].map(b => +b.dataset.wd);
+        if(!start || !count || count < 1 || !wds.length){ toast('Cần chọn ngày bắt đầu, ít nhất một thứ, và số buổi', true); return; }
+        if(days.size && !confirm('Tạo lại lịch sẽ thay toàn bộ các ngày đang có. Tiếp tục?')) return;
+        const out = new Set(); let d = start, guard = 0;
+        while(out.size < Math.min(count, 200) && guard++ < 2000){ if(wds.includes(dWd(d))) out.add(d); d = dAdd(d, 1); }
+        days = out; render();
+      }
+    });
+    render();
+    return {
+      get: () => [...days].sort(),
+      set: (list) => {
+        days = new Set(list || []);
+        q('.se-start').value = ''; q('.se-count').value = '';
+        root.querySelectorAll('.se-wd .chip').forEach(b => b.classList.remove('active'));
+        const used = new Set([...days].map(dWd));
+        if(days.size){ root.querySelectorAll('.se-wd .chip').forEach(b => b.classList.toggle('active', used.has(+b.dataset.wd))); q('.se-start').value = [...days].sort()[0]; q('.se-count').value = days.size; }
+        render();
+      },
+    };
+  }
+
+  async function rpcRaw(fn, body){
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+      body: JSON.stringify(body),
+    });
+    if(res.status === 404) return { status: 'missing' };
+    if(!res.ok) throw new Error('http_error');
+    return res.json();
+  }
+  async function saveSchedule(slug, days, quiet){
+    try{
+      const data = await rpcRaw('admin_set_course_schedule', { p_password: ADMIN_PW, p_course_slug: slug, p_days: days });
+      if(data.status === 'ok'){ if(!quiet) toast(days.length ? `Đã lưu lịch học ${days.length} buổi` : 'Đã xoá lịch học'); return true; }
+      if(data.status === 'missing') toast('Chưa lưu được lịch: cần chạy đoạn lệnh Supabase bản mới (xem thẻ Điểm danh)', true);
+      else toast('Không lưu được lịch: ' + data.status, true);
+    }catch(e){ toast('Lỗi kết nối khi lưu lịch', true); }
+    return false;
+  }
+  let schedSlug = null;
+  async function openSchedule(c){
+    schedSlug = c.slug;
+    el('schedTitle').textContent = 'Lịch học của lớp: ' + c.name;
+    el('schedPanel').classList.remove('hidden');
+    courseSchedEditor.set([]);
+    el('schedPanel').scrollIntoView({ block: 'nearest' });
+    try{
+      const data = await rpcRaw('admin_list_attendance', { p_password: ADMIN_PW, p_course_slug: c.slug });
+      if(schedSlug !== c.slug) return;
+      if(data.status === 'ok') courseSchedEditor.set((data.days || []).filter(d => d.scheduled).map(d => d.day));
+      else if(data.status === 'missing') toast('Cần bật điểm danh theo buổi trước (xem thẻ Điểm danh)', true);
+    }catch(e){ toast('Lỗi kết nối', true); }
+  }
+  function renderAttSchedInfo(sessions){
+    const box = el('attSchedInfo'); if(!box) return;
+    if(!att.ready){ box.textContent = ''; return; }
+    const all = Object.keys(att.scheduled).sort(), today = attToday();
+    if(!all.length){ box.innerHTML = 'Lớp này chưa có lịch học, nên ngày nào có người tra cứu sẽ tự thành một buổi. <button class="btn-mini" data-att-opensched="1">Nhập lịch học</button>'; return; }
+    const past = all.filter(d => d <= today).length, next = all.find(d => d > today);
+    box.innerHTML = `Lịch học: <b>${all.length} buổi</b> · đã tới ${past} buổi${next ? ` · buổi kế tiếp ${esc(dayLabel(next))}` : ' · đã hết lịch'}. Điểm danh chỉ tính các ngày trong lịch. <button class="btn-mini" data-att-opensched="1">Sửa lịch học</button>`;
+  }
+  async function attChangeSchedule(day, add){
+    const set = new Set(Object.keys(att.scheduled)); if(add) set.add(day); else set.delete(day);
+    if(!add && !confirm(`Bỏ ngày ${dFull(day)} khỏi lịch học? Số liệu tra cứu của ngày đó vẫn được giữ.`)) return;
+    if(await saveSchedule(currentCourseSlug, [...set].sort(), true)){ toast(add ? 'Đã thêm ngày này vào lịch học' : 'Đã bỏ ngày này khỏi lịch học'); await loadAttendance(); }
   }
 
   /* ---------------- Điểm danh ---------------- */
@@ -859,6 +992,7 @@ create table if not exists public.zoom_attendance_days (
   hidden boolean not null default false,
   primary key (course_slug, day)
 );
+alter table public.zoom_attendance_days add column if not exists scheduled boolean not null default false;
 alter table public.zoom_attendance enable row level security;
 alter table public.zoom_attendance_days enable row level security;
 
@@ -896,12 +1030,12 @@ begin
   if coalesce((admin_list_courses(p_password)::jsonb)->>'status','') <> 'ok' then
     return jsonb_build_object('status','unauthorized');
   end if;
-  return jsonb_build_object('status','ok',
+  return jsonb_build_object('status','ok', 'schedule', true,
     'rows', coalesce((select jsonb_agg(to_jsonb(t)) from (
         select stt, day, looked_count, looked_at, joined_count, joined_at, manual
         from zoom_attendance where course_slug = p_course_slug) t), '[]'::jsonb),
     'days', coalesce((select jsonb_agg(to_jsonb(t)) from (
-        select day, hidden from zoom_attendance_days where course_slug = p_course_slug) t), '[]'::jsonb));
+        select day, hidden, scheduled from zoom_attendance_days where course_slug = p_course_slug) t), '[]'::jsonb));
 end $$;
 
 create or replace function public.admin_set_attendance(p_password text, p_course_slug text, p_stt integer, p_day date, p_manual text)
@@ -931,10 +1065,31 @@ begin
   return jsonb_build_object('status','ok');
 end $$;
 
+create or replace function public.admin_set_course_schedule(p_password text, p_course_slug text, p_days jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce((admin_list_courses(p_password)::jsonb)->>'status','') <> 'ok' then
+    return jsonb_build_object('status','unauthorized');
+  end if;
+  if p_course_slug is null or jsonb_typeof(p_days) <> 'array' or jsonb_array_length(p_days) > 400 then
+    return jsonb_build_object('status','bad_request');
+  end if;
+  update zoom_attendance_days set scheduled = false where course_slug = p_course_slug;
+  insert into zoom_attendance_days(course_slug, day, scheduled)
+  select p_course_slug, d::date, true from jsonb_array_elements_text(p_days) d group by 1, 2
+  on conflict (course_slug, day) do update set scheduled = true;
+  delete from zoom_attendance_days where course_slug = p_course_slug and not scheduled and not hidden;
+  return jsonb_build_object('status','ok');
+exception when others then
+  return jsonb_build_object('status','bad_request');
+end $$;
+
 grant execute on function public.attendance_log_public(text, integer, text) to anon, authenticated;
 grant execute on function public.admin_list_attendance(text, text) to anon, authenticated;
 grant execute on function public.admin_set_attendance(text, text, integer, date, text) to anon, authenticated;
-grant execute on function public.admin_set_attendance_day(text, text, date, boolean) to anon, authenticated;`;
+grant execute on function public.admin_set_attendance_day(text, text, date, boolean) to anon, authenticated;
+
+grant execute on function public.admin_set_course_schedule(text, text, jsonb) to anon, authenticated;`;
   const VN_TZ = 'Asia/Ho_Chi_Minh';
   function vnDay(iso){ return new Date(iso).toLocaleDateString('en-CA', { timeZone: VN_TZ }); }
   function vnTime(iso){ return new Date(iso).toLocaleTimeString('vi-VN', { timeZone: VN_TZ, hour: '2-digit', minute: '2-digit' }); }
@@ -961,7 +1116,8 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
         if(token !== attToken) return;
         if(data.status === 'ok'){
           att.missing = false; att.ready = true; att.rows = data.rows || []; att.hiddenDays = {};
-          (data.days || []).forEach(d => { if(d.hidden) att.hiddenDays[d.day] = true; });
+          att.scheduled = {}; att.schedOld = data.schedule !== true;
+          (data.days || []).forEach(d => { if(d.hidden) att.hiddenDays[d.day] = true; if(d.scheduled) att.scheduled[d.day] = true; });
         }
       } else if(!silent) toast('Không tải được điểm danh', true);
     }catch(e){ if(!silent && token === attToken) toast('Lỗi kết nối', true); }
@@ -997,7 +1153,17 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
     Object.keys(idx).forEach(k => { const p = k.split('|'); const x = idx[k]; if(valid.has(p[0]) && (x.looked || x.joined || x.manual)) set[p[1]] = true; });
     return Object.keys(set).sort();
   }
-  function attSessions(idx){ return attAllDays(idx).filter(d => att.showHidden || !att.hiddenDays[d]); }
+  function attHasSchedule(){ return Object.keys(att.scheduled).length > 0; }
+  function attToday(){ return vnDay(new Date().toISOString()); }
+  /* Có lịch học: buổi = các ngày trong lịch đã tới (kể cả hôm nay). Chưa có lịch: buổi = ngày nào có người tra cứu. */
+  function attSessions(idx){
+    if(!attHasSchedule()) return attAllDays(idx).filter(d => att.showHidden || !att.hiddenDays[d]);
+    const today = attToday(), set = {};
+    Object.keys(att.scheduled).forEach(d => { if(d <= today) set[d] = true; });
+    if(att.showHidden) attAllDays(idx).forEach(d => { set[d] = true; });
+    return Object.keys(set).sort();
+  }
+  function attExtraDays(idx){ return attHasSchedule() ? attAllDays(idx).filter(d => !att.scheduled[d]) : attAllDays(idx).filter(d => att.hiddenDays[d]); }
   function attMatch(r){
     const q = norm(att.search.trim());
     return !q || norm(`${r.stt} ${r.full_name || ''} ${r.search_key1 || ''} ${r.search_key2 || ''} ${r.zoom_name || ''}`).includes(q);
@@ -1005,11 +1171,14 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
 
   function renderAttendance(){
     const setup = el('attSetup');
-    if(att.missing){
-      if(!setup.dataset.shown){
-        setup.dataset.shown = '1';
-        setup.innerHTML = `<div class="panel"><div class="panel-head"><h2>Bật điểm danh theo từng buổi (làm một lần)</h2></div>
-          <p class="desc" style="margin:0 0 10px;">Hệ thống hiện chỉ nhớ <b>lần gần nhất</b> mỗi người tra cứu / vào Zoom, nên bên dưới mới có số liệu của ngày gần nhất. Bật tính năng này để từ nay mỗi buổi được ghi riêng và cộng dồn hết khóa.</p>
+    const setupKind = att.missing ? 'missing' : (att.ready && att.schedOld ? 'old' : '');
+    if(setupKind){
+      if(setup.dataset.shown !== setupKind){
+        setup.dataset.shown = setupKind;
+        setup.innerHTML = `<div class="panel"><div class="panel-head"><h2>${setupKind === 'missing' ? 'Bật điểm danh theo từng buổi (làm một lần)' : 'Cập nhật để dùng lịch học (làm một lần)'}</h2></div>
+          <p class="desc" style="margin:0 0 10px;">${setupKind === 'missing'
+            ? 'Hệ thống hiện chỉ nhớ <b>lần gần nhất</b> mỗi người tra cứu / vào Zoom, nên bên dưới mới có số liệu của ngày gần nhất. Bật tính năng này để từ nay mỗi buổi được ghi riêng và cộng dồn hết khóa.'
+            : 'Điểm danh đã bật, nhưng phần <b>lịch học</b> cần chạy thêm đoạn lệnh bản mới. Số liệu điểm danh đã ghi vẫn được giữ nguyên.'}</p>
           <ol class="muted" style="padding-left:20px;margin:0 0 10px;"><li>Mở Supabase → dự án của lớp → SQL Editor → New query.</li><li>Bấm “Sao chép đoạn lệnh”, dán vào rồi bấm Run.</li><li>Quay lại đây và tải lại trang.</li></ol>
           <button id="btnAttCopySql" class="btn-secondary">Sao chép đoạn lệnh</button></div>`;
         document.getElementById('btnAttCopySql').addEventListener('click', () => copyText(ATT_SQL));
@@ -1020,14 +1189,17 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
     const allDays = attAllDays(idx);
     const sessions = attSessions(idx);
     if(att.day !== 'all' && !sessions.includes(att.day)) att.day = sessions.length ? sessions[sessions.length - 1] : null;
-    const hiddenCount = allDays.filter(d => att.hiddenDays[d]).length;
+    const hasSched = attHasSchedule();
+    const hiddenCount = attExtraDays(idx).length;
+    const tagOf = (d) => hasSched ? (att.scheduled[d] ? '' : ' · ngoài lịch') : (att.hiddenDays[d] ? ' · đã ẩn' : '');
 
     const dayStat = (d) => { let p = 0, c = 0; students.forEach(r => { const st = attStatus(idx[r.stt + '|' + d]); if(st === 'present') p++; else if(st === 'check') c++; }); return { p, c }; };
     const stats = {}; sessions.forEach(d => stats[d] = dayStat(d));
     el('attDays').innerHTML =
       `<button class="chip ${att.day === 'all' ? 'active' : ''}" data-att-day="all">Tổng hợp cả khóa (${sessions.length} buổi)</button>` +
-      sessions.slice().reverse().map(d => `<button class="chip ${att.day === d ? 'active' : ''}" data-att-day="${d}">${esc(dayLabel(d))} · ${stats[d].p} có mặt${stats[d].c ? ` · ${stats[d].c} cần kiểm tra` : ''}${att.hiddenDays[d] ? ' · đã ẩn' : ''}</button>`).join('') +
-      (hiddenCount ? `<button class="chip" data-att-showhidden="1">${att.showHidden ? 'Giấu các ngày đã ẩn' : `Hiện ${hiddenCount} ngày đã ẩn`}</button>` : '');
+      sessions.slice().reverse().map(d => `<button class="chip ${att.day === d ? 'active' : ''}" data-att-day="${d}">${esc(dayLabel(d))} · ${stats[d].p} có mặt${stats[d].c ? ` · ${stats[d].c} cần kiểm tra` : ''}${tagOf(d)}</button>`).join('') +
+      (hiddenCount ? `<button class="chip" data-att-showhidden="1">${hasSched ? (att.showHidden ? 'Giấu các ngày ngoài lịch' : `Hiện ${hiddenCount} ngày ngoài lịch có người tra cứu`) : (att.showHidden ? 'Giấu các ngày đã ẩn' : `Hiện ${hiddenCount} ngày đã ẩn`)}</button>` : '');
+    renderAttSchedInfo(sessions);
 
     const today = vnDay(new Date().toISOString());
     const tc = el('tabAttCount');
@@ -1037,7 +1209,7 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
 
     const body = el('attBody');
     if(students.length === 0){ body.innerHTML = '<div class="empty">Lớp chưa có học viên.</div>'; return; }
-    if(sessions.length === 0){ body.innerHTML = '<div class="empty">Chưa có buổi nào được ghi nhận. Khi học viên tra cứu và bấm vào Zoom, buổi học sẽ tự hiện ở đây.</div>'; return; }
+    if(sessions.length === 0){ body.innerHTML = hasSched ? '<div class="empty">Chưa tới buổi học đầu tiên trong lịch.</div>' : '<div class="empty">Chưa có buổi nào được ghi nhận. Khi học viên tra cứu và bấm vào Zoom, buổi học sẽ tự hiện ở đây.</div>'; return; }
     if(att.day === 'all' || !att.day) renderAttMatrix(body, idx, sessions);
     else renderAttDay(body, idx, att.day);
   }
@@ -1054,7 +1226,9 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
       <div class="row-actions" style="margin-bottom:12px;">
         <span class="muted small">Buổi ${esc(dayLabel(day))}/${esc(day.slice(0, 4))}${att.filter !== 'all' ? ` · đang lọc: ${ATT_TEXT[att.filter]}` : ''}</span>
         ${att.filter !== 'all' ? '<button class="btn-mini" data-att-filter="all">Bỏ lọc</button>' : ''}
-        <button class="btn-mini" data-att-hide="${day}" data-hidden="${att.hiddenDays[day] ? '0' : '1'}" ${off}>${att.hiddenDays[day] ? 'Tính lại ngày này là buổi học' : 'Không phải buổi học (ẩn ngày này)'}</button>
+        ${attHasSchedule()
+          ? `<button class="btn-mini" data-att-sched="${att.scheduled[day] ? 'remove' : 'add'}" data-day="${day}" ${off}>${att.scheduled[day] ? 'Bỏ ngày này khỏi lịch học' : 'Thêm ngày này vào lịch học'}</button>`
+          : `<button class="btn-mini" data-att-hide="${day}" data-hidden="${att.hiddenDays[day] ? '0' : '1'}" ${off}>${att.hiddenDays[day] ? 'Tính lại ngày này là buổi học' : 'Không phải buổi học (ẩn ngày này)'}</button>`}
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>STT</th><th>Họ tên</th><th>${esc(key1Label())}</th><th>Tên vào Zoom</th><th>Tra cứu</th><th>Bấm vào Zoom</th><th>Trạng thái</th><th></th></tr></thead>
@@ -1161,7 +1335,7 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
     page = 0; currentSearch = ''; currentFilter = 'all';
     el('search').value = '';
     students = [];
-    att = { ready: false, missing: att.missing, rows: [], hiddenDays: {}, day: null, filter: 'all', search: '', showHidden: false };
+    att = { ready: false, missing: att.missing, rows: [], hiddenDays: {}, scheduled: {}, schedOld: false, day: null, filter: 'all', search: '', showHidden: false };
     el('attSearch').value = '';
     resetImport();
     closeAddBox();
@@ -1210,6 +1384,9 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
         ['nc_slug','nc_name','nc_label','nc_id','nc_pass','nc_link'].forEach(id => el(id).value = '');
         slugTouched = false;
         el('newCourseForm').classList.add('hidden');
+        const schedDays = ncSchedEditor.get();
+        if(schedDays.length) await saveSchedule(slug, schedDays, true);
+        ncSchedEditor.set([]);
         await refreshCourses();
         selectCourse(slug);
         showTab('import');
@@ -1522,12 +1699,25 @@ grant execute on function public.admin_set_attendance_day(text, text, date, bool
   el('view-attendance').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if(!t || t.disabled) return;
     if(t.dataset.attDay){ att.day = t.dataset.attDay; att.filter = 'all'; renderAttendance(); }
+    else if(t.dataset.attOpensched){ const c = currentCourse(); if(c){ showTab('courses'); openSchedule(c); } }
+    else if(t.dataset.attSched){ attChangeSchedule(t.dataset.day, t.dataset.attSched === 'add'); }
     else if(t.dataset.attShowhidden){ att.showHidden = !att.showHidden; renderAttendance(); }
     else if(t.dataset.attFilter){ att.filter = att.filter === t.dataset.attFilter ? 'all' : t.dataset.attFilter; renderAttendance(); }
     else if(t.dataset.attSet !== undefined){ attSetManual(parseInt(t.dataset.stt, 10), t.dataset.attSet); }
     else if(t.dataset.attHide){
       const hide = t.dataset.hidden === '1';
       if(!hide || confirm('Ẩn ngày này khỏi điểm danh? Số liệu vẫn được giữ, bạn có thể hiện lại bất cứ lúc nào.')) attSetDayHidden(t.dataset.attHide, hide);
+    }
+  });
+  const ncSchedEditor = schedEditor(el('ncSched'));
+  const courseSchedEditor = schedEditor(el('schedEditor'));
+  el('btnSchedClose').addEventListener('click', () => { schedSlug = null; el('schedPanel').classList.add('hidden'); });
+  el('btnSchedSave').addEventListener('click', async () => {
+    if(!schedSlug) return;
+    const slug = schedSlug;
+    if(await saveSchedule(slug, courseSchedEditor.get())){
+      el('schedPanel').classList.add('hidden'); schedSlug = null;
+      if(slug === currentCourseSlug) loadAttendance();
     }
   });
   let attSearchTimer = null;
