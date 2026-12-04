@@ -3,115 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin - Khóa học bắt đáy</title>
-</head>
-<body>
-<section id="gate">
-  <div class="gate-card">
-    <h1>Trang quản trị</h1>
-    <p class="muted">Khóa học bắt đáy — chỉ trợ lý lớp học được vào đây</p>
-    <input id="pw" type="password" placeholder="Nhập mật khẩu admin" autocomplete="off">
-    <button id="btnUnlock" class="btn-primary">Vào trang quản trị</button>
-    <div id="gateError" class="gate-error hidden">Sai mật khẩu, thử lại nhé.</div>
-  </div>
-</section>
-
-<section id="dashboard" class="hidden">
-  <div class="wrap">
-    <header>
-      <h1>Quản trị lớp học</h1>
-      <button id="btnLock" class="btn-ghost">Đăng xuất</button>
-    </header>
-
-    <div id="toast" class="toast hidden"></div>
-
-    <div class="panel">
-      <h2>Chọn lớp</h2>
-      <div class="grid">
-        <div class="field wide"><label>Lớp đang quản lý</label>
-          <select id="courseSelect"></select>
-        </div>
-        <div class="field wide"><label>Tên lớp</label><input id="c_name" type="text"></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
-        <button id="btnSaveCourseName" class="btn-secondary">Lưu tên lớp</button>
-        <button id="btnSetDefault" class="btn-secondary">Đặt làm lớp mặc định</button>
-        <span id="defaultBadge" class="muted small"></span>
-      </div>
-      <p class="muted small" style="margin:0 0 14px;">Lớp mặc định là lớp tự hiện lên khi ai đó mở link tra cứu mà không kèm ?course= (link chung bạn gửi cho mọi người).</p>
-      <button id="btnToggleNewCourse" class="btn-ghost">+ Thêm lớp mới</button>
-      <div id="newCourseForm" class="grid hidden" style="margin-top:14px;">
-        <div class="field"><label>Mã lớp (slug, không dấu, vd: nvt2)</label><input id="nc_slug" type="text"></div>
-        <div class="field"><label>Tên lớp</label><input id="nc_name" type="text"></div>
-        <div class="field wide"><label>Học viên sẽ tra cứu theo trường gì? (vd: STK, ID môi giới...)</label><input id="nc_label" type="text"></div>
-        <div class="field"><label>Meeting ID</label><input id="nc_id" type="text"></div>
-        <div class="field"><label>Passcode</label><input id="nc_pass" type="text"></div>
-        <div class="field wide"><label>Link vào phòng</label><input id="nc_link" type="text"></div>
-        <div class="field wide"><button id="btnCreateCourse" class="btn-primary">Tạo lớp</button></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Thông tin phòng Zoom</h2>
-      <div class="grid">
-        <div class="field"><label>Link vào phòng</label><input id="s_link" type="text"></div>
-        <div class="field"><label>Meeting ID</label><input id="s_id" type="text"></div>
-        <div class="field"><label>Passcode</label><input id="s_pass" type="text"></div>
-      </div>
-      <button id="btnSaveSettings" class="btn-primary">Lưu thông tin phòng</button>
-    </div>
-
-    <div class="panel">
-      <h2>Danh sách học viên</h2>
-      <div class="search-row">
-        <input id="search" type="text" placeholder="Tìm theo STT / tên / STK / SĐT...">
-        <button id="btnSearch" class="btn-secondary">Tìm</button>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;">
-          <input id="joinedOnly" type="checkbox" style="width:auto;">
-          Chỉ hiện đã vào Zoom
-        </label>
-        <button id="btnExport" class="btn-secondary">Xuất Excel</button>
-        <span id="totalCount" class="muted"></span>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>STT</th><th>Họ tên</th><th id="thKey1">Mã tra cứu chính</th><th id="thKey2">Mã tra cứu phụ</th><th>Tên vào Zoom</th><th>Đã tra cứu</th><th>Đã vào Zoom (điểm danh)</th><th></th></tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="pager">
-        <button id="btnPrev" class="btn-ghost">&larr; Trước</button>
-        <span id="pageInfo" class="muted"></span>
-        <button id="btnNext" class="btn-ghost">Sau &rarr;</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Import danh sách học viên từ Excel</h2>
-      <p class="muted small">File cần đúng thứ tự cột: STT, Họ và tên, Mã tra cứu chính, Mã tra cứu phụ (để trống nếu không có), Tên vào Zoom. Dòng đầu tiên (tiêu đề) sẽ tự bị bỏ qua. Học viên trùng STT với người đã có trong lớp sẽ được cập nhật đè lên, không trùng thì được thêm mới.</p>
-      <input id="importFile" type="file" accept=".xlsx,.xls,.csv">
-      <button id="btnImport" class="btn-primary" style="margin-top:12px;">Nhập danh sách vào lớp đang chọn</button>
-      <div id="importStatus" class="muted small" style="margin-top:10px;"></div>
-    </div>
-
-    <div class="panel">
-      <h2>Thêm / sửa 1 học viên theo STT</h2>
-      <p class="muted small">Nhập đúng STT đã có để sửa, hoặc STT mới để thêm học viên mới.</p>
-      <div class="grid">
-        <div class="field"><label>STT</label><input id="e_stt" type="number"></div>
-        <div class="field"><label>Họ tên</label><input id="e_name" type="text"></div>
-        <div class="field"><label id="eKey1Label">Mã tra cứu chính</label><input id="e_stk" type="text"></div>
-        <div class="field"><label id="eKey2Label">Mã tra cứu phụ (nếu có)</label><input id="e_phone" type="text"></div>
-        <div class="field wide"><label>Tên vào Zoom</label><input id="e_zoom" type="text"></div>
-      </div>
-      <button id="btnUpsert" class="btn-primary">Lưu học viên</button>
-    </div>
-  </div>
-</section>
-
+<title>Quản trị – Tra cứu vào Zoom</title>
 <style>
 :root{
   --bg:#f1f3f8;
@@ -119,10 +11,16 @@
   --ink:#161c2b;
   --muted:#697089;
   --line:#e3e6ef;
+  --soft:#f6f7fb;
   --brand:#2451e0;
   --brand-dark:#1a3ba8;
+  --brand-soft:#e9eefc;
   --danger:#d64550;
-  --ok:#1fa971;
+  --danger-soft:#fdecee;
+  --ok:#1a9363;
+  --ok-soft:#e4f6ee;
+  --warn:#b7791f;
+  --warn-soft:#fdf3dc;
   --radius:12px;
 }
 @media (prefers-color-scheme: dark){
@@ -132,228 +30,412 @@
     --ink:#e9edf7;
     --muted:#8b93ac;
     --line:#2a3346;
+    --soft:#1c2436;
+    --brand:#6c8cff;
+    --brand-dark:#8aa3ff;
+    --brand-soft:#1f2a4d;
+    --danger-soft:#3a1d22;
+    --ok:#3ccf93;
+    --ok-soft:#153427;
+    --warn:#e5b454;
+    --warn-soft:#3a2e12;
   }
 }
 *{box-sizing:border-box;}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45;}
 .hidden{display:none !important;}
 .muted{color:var(--muted);}
 .small{font-size:12.5px;}
+h1,h2,h3{margin:0;}
+a{color:var(--brand);}
 
+/* ---------- Cổng đăng nhập ---------- */
 #gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
-.gate-card{background:var(--card);border-radius:var(--radius);padding:32px 28px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(20,30,60,0.1);text-align:center;}
-.gate-card h1{font-size:20px;margin:0 0 6px;}
+.gate-card{background:var(--card);border-radius:16px;padding:32px 28px;max-width:360px;width:100%;box-shadow:0 8px 30px rgba(20,30,60,0.1);text-align:center;}
+.gate-card h1{font-size:20px;margin-bottom:6px;}
 .gate-card p{margin:0 0 20px;font-size:13.5px;}
-#pw{width:100%;padding:12px;font-size:15px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);margin-bottom:12px;}
+.gate-card .btn-primary{width:100%;}
 .gate-error{color:var(--danger);font-size:13px;margin-top:10px;}
+.gate-back{display:inline-block;margin-top:16px;font-size:13px;color:var(--muted);text-decoration:none;}
+.gate-back:hover{color:var(--brand);}
 
-.wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px;}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
-header h1{font-size:22px;margin:0;}
+/* ---------- Thanh trên cùng ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);}
+.topbar-inner{max-width:1080px;margin:0 auto;padding:12px 20px 0;}
+.topbar-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.topbar-row h1{font-size:18px;white-space:nowrap;}
+.course-switch{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;}
+.course-switch label{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.course-switch select{flex:1;max-width:340px;}
+.topbar-actions{display:flex;gap:8px;margin-left:auto;}
 
-.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;z-index:50;box-shadow:0 4px 20px rgba(0,0,0,0.2);}
-.toast.err{background:var(--danger);}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{padding:10px 14px;font-size:14px;font-weight:700;color:var(--muted);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;border-radius:8px 8px 0 0;}
+.tab:hover{color:var(--ink);background:var(--soft);}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand);}
+.tab .count{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--soft);font-size:12px;color:var(--muted);}
+.tab.active .count{background:var(--brand-soft);color:var(--brand);}
 
-.panel{background:var(--card);border-radius:var(--radius);padding:22px;margin-bottom:20px;border:1px solid var(--line);}
-.panel h2{font-size:16px;margin:0 0 16px;}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 20px 70px;}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---------- Khối chung ---------- */
+.panel{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:18px;border:1px solid var(--line);}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.panel h2{font-size:16px;}
+.panel .desc{margin:4px 0 0;color:var(--muted);font-size:13px;}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
 .field.wide{grid-column:1 / -1;}
 .field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px;}
-.field input, #search{width:100%;padding:10px 11px;font-size:14px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:var(--ink);outline:none;}
-.field input:focus, #search:focus, #pw:focus{border-color:var(--brand);}
+input[type=text],input[type=number],input[type=password],input[type=search],select{
+  width:100%;padding:10px 11px;font-size:14px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none;font-family:inherit;}
+input:focus,select:focus{border-color:var(--brand);}
+.hint{font-size:12.5px;color:var(--muted);margin-top:5px;}
+.hint.ok{color:var(--ok);}
+.hint.warn{color:var(--warn);}
 
-.btn-primary{padding:11px 18px;font-size:14px;font-weight:700;color:#fff;background:var(--brand);border:none;border-radius:8px;cursor:pointer;}
-.btn-primary:hover{background:var(--brand-dark);}
-.btn-secondary{padding:10px 16px;font-size:13.5px;font-weight:700;background:transparent;border:1.5px solid var(--brand);color:var(--brand);border-radius:8px;cursor:pointer;}
-.btn-ghost{padding:8px 12px;font-size:13px;font-weight:600;background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:8px;cursor:pointer;}
+button{font-family:inherit;}
+.btn-primary{padding:10px 18px;font-size:14px;font-weight:700;color:#fff;background:#2451e0;border:none;border-radius:8px;cursor:pointer;}
+.btn-primary:hover{background:#1a3ba8;}
+.btn-secondary{padding:9px 15px;font-size:13.5px;font-weight:700;background:transparent;border:1.5px solid var(--brand);color:var(--brand);border-radius:8px;cursor:pointer;}
+.btn-secondary:hover{background:var(--brand-soft);}
+.btn-ghost{padding:8px 12px;font-size:13px;font-weight:600;background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:8px;cursor:pointer;text-decoration:none;display:inline-block;}
+.btn-ghost:hover{border-color:var(--muted);}
 .btn-danger{padding:6px 10px;font-size:12px;font-weight:700;background:transparent;border:1.5px solid var(--danger);color:var(--danger);border-radius:6px;cursor:pointer;}
+.btn-danger:hover{background:var(--danger-soft);}
+.btn-mini{padding:5px 10px;font-size:12px;font-weight:700;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:6px;cursor:pointer;}
+.btn-mini:hover{border-color:var(--brand);color:var(--brand);}
+button:disabled{opacity:.45;cursor:not-allowed;}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
 
-.search-row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
-.search-row input{flex:1;min-width:200px;}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+.badge.ok{background:var(--ok-soft);color:var(--ok);}
+.badge.warn{background:var(--warn-soft);color:var(--warn);}
+.badge.brand{background:var(--brand-soft);color:var(--brand);}
+.badge.off{background:var(--soft);color:var(--muted);}
 
-.table-wrap{overflow-x:auto;}
+.notice{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-weight:600;font-size:13.5px;margin-bottom:14px;}
+
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;z-index:50;box-shadow:0 4px 20px rgba(0,0,0,0.2);max-width:90vw;}
+.toast.err{background:var(--danger);}
+
+/* ---------- Tổng quan ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer;text-align:left;color:var(--ink);}
+.stat:hover{border-color:var(--brand);}
+.stat .num{font-size:28px;font-weight:800;line-height:1.1;}
+.stat .lbl{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:4px;}
+.stat .bar{height:6px;border-radius:999px;background:var(--soft);margin-top:10px;overflow:hidden;}
+.stat .bar i{display:block;height:100%;border-radius:999px;background:var(--brand);}
+.stat.ok .bar i{background:var(--ok);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.two-col .panel{margin-bottom:0;}
+.copy-line{display:flex;gap:8px;align-items:center;padding:9px 11px;background:var(--soft);border:1px solid var(--line);border-radius:8px;margin-bottom:8px;}
+.copy-line .k{font-size:12px;font-weight:700;color:var(--muted);min-width:78px;}
+.copy-line .v{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.activity{list-style:none;margin:0;padding:0;}
+.activity li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+.activity li:last-child{border-bottom:none;}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);}
+
+/* ---------- Học viên ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+.toolbar input[type=search]{flex:1;min-width:220px;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.chip{padding:6px 12px;font-size:13px;font-weight:700;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;}
+.chip:hover{color:var(--ink);}
+.chip.active{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);}
+.add-box{background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:16px;margin-bottom:14px;}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;}
 table{width:100%;border-collapse:collapse;font-size:13.5px;}
-th{text-align:left;color:var(--muted);font-size:12px;padding:8px;border-bottom:1.5px solid var(--line);white-space:nowrap;}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;}
-td input{width:100%;padding:6px 8px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);}
+th{text-align:left;color:var(--muted);font-size:12px;padding:9px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap;background:var(--soft);}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+td input{width:100%;min-width:120px;padding:6px 8px;font-size:13px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--ink);}
+td input:hover{border-color:var(--line);}
+td input:focus{border-color:var(--brand);background:var(--card);}
+tr.dirty td{background:var(--warn-soft);}
+tr.dirty .btn-row-save{background:#2451e0;color:#fff;border-color:#2451e0;}
+td.nowrap{white-space:nowrap;}
 .pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;}
+
+/* ---------- Thêm danh sách ---------- */
+.steps{display:grid;gap:14px;}
+.step{display:flex;gap:14px;align-items:flex-start;}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.step .body{flex:1;min-width:0;}
+.step h3{font-size:14.5px;margin-bottom:4px;}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px 16px;text-align:center;cursor:pointer;color:var(--muted);background:var(--soft);}
+.drop:hover,.drop.over{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);}
+.drop b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px;}
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+
+/* ---------- Lớp học ---------- */
+.course-list{display:grid;gap:10px;}
+.course-item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;border:1.5px solid var(--line);border-radius:10px;}
+.course-item.current{border-color:var(--brand);background:var(--brand-soft);}
+.course-item .info{flex:1;min-width:200px;}
+.course-item .name{font-weight:800;font-size:15px;}
+.course-item .meta{font-size:12.5px;color:var(--muted);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.course-item .rename{display:flex;gap:6px;margin-top:8px;}
+
+@media (max-width:760px){
+  .stats{grid-template-columns:1fr 1fr;}
+  .two-col{grid-template-columns:1fr;}
+  .grid{grid-template-columns:1fr;}
+  .topbar-actions{margin-left:0;}
+}
+td input[data-field="full_name"],td input[data-field="zoom_name"]{min-width:190px;}
 </style>
+</head>
+<body>
+
+<section id="gate">
+  <div class="gate-card">
+    <h1>Trang quản trị</h1>
+    <p class="muted">Tra cứu vào Zoom — chỉ trợ lý lớp học được vào đây</p>
+    <input id="pw" type="password" placeholder="Nhập mật khẩu admin" autocomplete="off" style="margin-bottom:12px;">
+    <button id="btnUnlock" class="btn-primary">Vào trang quản trị</button>
+    <div id="gateError" class="gate-error hidden">Sai mật khẩu, thử lại nhé.</div>
+    <a class="gate-back" href="index.html">← Về trang tra cứu</a>
+  </div>
+</section>
+
+<section id="dashboard" class="hidden">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <h1>Quản trị lớp học</h1>
+        <div class="course-switch">
+          <label for="courseSelect">Lớp đang quản lý</label>
+          <select id="courseSelect"></select>
+        </div>
+        <div class="topbar-actions">
+          <a id="btnOpenLookup" class="btn-ghost" href="index.html" target="_blank" rel="noopener">Mở trang tra cứu</a>
+          <button id="btnLock" class="btn-ghost">Đăng xuất</button>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-tab="overview">Tổng quan</button>
+        <button class="tab" data-tab="students">Học viên <span class="count" id="tabCount">0</span></button>
+        <button class="tab" data-tab="import">Thêm danh sách</button>
+        <button class="tab" data-tab="zoom">Phòng Zoom</button>
+        <button class="tab" data-tab="courses">Quản lý lớp học <span class="count" id="tabCourseCount">0</span></button>
+      </nav>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="wrap">
+
+    <!-- ================= TỔNG QUAN ================= -->
+    <div class="view active" id="view-overview">
+      <div id="ovNotices"></div>
+      <div class="stats">
+        <button class="stat" data-goto-filter="all"><div class="num" id="stTotal">0</div><div class="lbl">Tổng học viên</div><div class="bar"><i style="width:100%"></i></div></button>
+        <button class="stat" data-goto-filter="looked"><div class="num" id="stLooked">0</div><div class="lbl" id="stLookedLbl">Đã tra cứu</div><div class="bar"><i id="stLookedBar"></i></div></button>
+        <button class="stat ok" data-goto-filter="joined"><div class="num" id="stJoined">0</div><div class="lbl" id="stJoinedLbl">Đã bấm vào Zoom</div><div class="bar"><i id="stJoinedBar"></i></div></button>
+        <button class="stat" data-goto-filter="notlooked"><div class="num" id="stNot">0</div><div class="lbl">Chưa tra cứu</div><div class="bar"><i id="stNotBar" style="background:var(--warn)"></i></div></button>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head"><h2>Thông tin gửi học viên</h2><span id="defaultBadge" class="badge brand hidden">Lớp mặc định</span></div>
+          <div class="copy-line"><span class="k">Link tra cứu</span><span class="v" id="ovLink"></span><button class="btn-mini" data-copy="ovLink">Sao chép</button></div>
+          <div class="copy-line"><span class="k">Meeting ID</span><span class="v" id="ovId"></span><button class="btn-mini" data-copy="ovId">Sao chép</button></div>
+          <div class="copy-line"><span class="k">Passcode</span><span class="v" id="ovPass"></span><button class="btn-mini" data-copy="ovPass">Sao chép</button></div>
+          <div class="row-actions" style="margin-top:12px;">
+            <button id="btnCopyMsg" class="btn-secondary">Sao chép tin nhắn gửi lớp</button>
+            <button class="btn-ghost" data-goto="zoom">Sửa thông tin phòng</button>
+          </div>
+          <p class="hint" id="ovLinkHint"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Hoạt động gần đây</h2><button id="btnRefresh" class="btn-mini">Làm mới</button></div>
+          <ul class="activity" id="ovActivity"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= HỌC VIÊN ================= -->
+    <div class="view" id="view-students">
+      <div class="panel">
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Tìm theo STT, tên, mã tra cứu, tên Zoom… (gõ không dấu cũng được)">
+          <button id="btnToggleAdd" class="btn-primary">+ Thêm học viên</button>
+          <button id="btnExport" class="btn-secondary">Xuất Excel</button>
+          <button id="btnRefresh2" class="btn-ghost">Làm mới</button>
+        </div>
+
+        <div id="addBox" class="add-box hidden">
+          <div class="grid">
+            <div class="field"><label>STT</label><input id="e_stt" type="number"><div class="hint" id="eSttHint"></div></div>
+            <div class="field"><label>Họ tên</label><input id="e_name" type="text"></div>
+            <div class="field"><label id="eKey1Label">Mã tra cứu chính</label><input id="e_stk" type="text"></div>
+            <div class="field"><label>Mã tra cứu phụ (nếu có)</label><input id="e_phone" type="text"></div>
+            <div class="field wide"><label>Tên vào Zoom</label><input id="e_zoom" type="text"><div class="hint">Để trống thì sẽ tự ghép theo dạng “STT - Họ tên”.</div></div>
+          </div>
+          <div class="row-actions">
+            <button id="btnUpsert" class="btn-primary">Lưu học viên</button>
+            <button id="btnCancelAdd" class="btn-ghost">Đóng</button>
+          </div>
+        </div>
+
+        <div class="chips" id="chips">
+          <button class="chip active" data-filter="all">Tất cả <span id="chAll"></span></button>
+          <button class="chip" data-filter="looked">Đã tra cứu <span id="chLooked"></span></button>
+          <button class="chip" data-filter="joined">Đã bấm vào Zoom <span id="chJoined"></span></button>
+          <button class="chip" data-filter="notjoined">Tra cứu rồi, chưa vào Zoom <span id="chNotJoined"></span></button>
+          <button class="chip" data-filter="notlooked">Chưa tra cứu <span id="chNot"></span></button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>STT</th><th>Họ tên</th><th id="thKey1">Mã tra cứu chính</th><th>Mã tra cứu phụ</th><th>Tên vào Zoom</th><th>Tra cứu</th><th>Vào Zoom</th><th></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="rowsEmpty" class="empty hidden"></div>
+        </div>
+        <div class="pager">
+          <button id="btnPrev" class="btn-ghost">&larr; Trước</button>
+          <span id="pageInfo" class="muted"></span>
+          <button id="btnNext" class="btn-ghost">Sau &rarr;</button>
+        </div>
+        <p class="hint">Sửa trực tiếp trên bảng: dòng đang sửa sẽ đổi màu, bấm <b>Lưu</b> hoặc nhấn Enter để lưu dòng đó.</p>
+      </div>
+    </div>
+
+    <!-- ================= THÊM DANH SÁCH ================= -->
+    <div class="view" id="view-import">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Thêm danh sách học viên từ Excel</h2><p class="desc">Nhập vào lớp: <b id="impCourseName"></b></p></div>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="n">1</div>
+            <div class="body">
+              <h3>Chuẩn bị file theo mẫu</h3>
+              <p class="muted small" style="margin:0 0 8px;">Thứ tự cột: STT, Họ và tên, <span id="impKey1"></span>, Mã tra cứu phụ (có thể để trống), Tên vào Zoom. Dòng đầu là tiêu đề.</p>
+              <button id="btnTemplate" class="btn-ghost">Tải file mẫu (.xlsx)</button>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">2</div>
+            <div class="body">
+              <h3>Chọn file</h3>
+              <div id="drop" class="drop"><b>Kéo thả file vào đây</b>hoặc bấm để chọn file .xlsx / .xls / .csv</div>
+              <input id="importFile" type="file" accept=".xlsx,.xls,.csv" class="hidden">
+            </div>
+          </div>
+          <div class="step hidden" id="stepPreview">
+            <div class="n">3</div>
+            <div class="body">
+              <h3>Kiểm tra trước khi nhập</h3>
+              <div class="muted small" id="impFileName"></div>
+              <div class="summary" id="impSummary"></div>
+              <div id="impWarnings"></div>
+              <div class="table-wrap" style="margin:10px 0;">
+                <table>
+                  <thead><tr><th>STT</th><th>Họ tên</th><th id="impThKey1">Mã tra cứu chính</th><th>Mã tra cứu phụ</th><th>Tên vào Zoom</th><th>Trạng thái</th></tr></thead>
+                  <tbody id="impRows"></tbody>
+                </table>
+              </div>
+              <div class="muted small" id="impMore"></div>
+              <div class="row-actions" style="margin-top:12px;">
+                <button id="btnImport" class="btn-primary">Nhập vào lớp</button>
+                <button id="btnImportCancel" class="btn-ghost">Chọn file khác</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="importStatus" class="hint" style="margin-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- ================= PHÒNG ZOOM ================= -->
+    <div class="view" id="view-zoom">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Thông tin phòng Zoom</h2><p class="desc">Của lớp: <b id="zoomCourseName"></b></p></div>
+          <span id="zoomStatus" class="badge off"></span>
+        </div>
+        <div class="grid">
+          <div class="field wide"><label>Link vào phòng</label><input id="s_link" type="text" placeholder="https://zoom.us/j/..."><div class="hint" id="sLinkHint">Dán link Zoom vào đây, Meeting ID sẽ tự điền.</div></div>
+          <div class="field"><label>Meeting ID</label><input id="s_id" type="text"></div>
+          <div class="field"><label>Passcode</label><input id="s_pass" type="text"></div>
+        </div>
+        <div class="row-actions">
+          <button id="btnSaveSettings" class="btn-primary">Lưu thông tin phòng</button>
+          <a id="btnTestZoom" class="btn-ghost" href="#" target="_blank" rel="noopener noreferrer">Mở thử phòng</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= QUẢN LÝ LỚP HỌC ================= -->
+    <div class="view" id="view-courses">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Các lớp học</h2><p class="desc">Lớp mặc định là lớp tự hiện lên khi ai đó mở link tra cứu chung (không kèm ?course=).</p></div>
+          <button id="btnToggleNewCourse" class="btn-primary">+ Thêm lớp mới</button>
+        </div>
+
+        <div id="newCourseForm" class="add-box hidden">
+          <div class="grid">
+            <div class="field"><label>Tên lớp</label><input id="nc_name" type="text" placeholder="vd: Họp nội bộ team NVT"></div>
+            <div class="field"><label>Mã lớp (tự tạo từ tên, sửa được)</label><input id="nc_slug" type="text" placeholder="vd: nvt2"><div class="hint" id="ncSlugHint"></div></div>
+            <div class="field wide"><label>Học viên sẽ tra cứu theo trường gì? (vd: STK, ID môi giới, Số điện thoại…)</label><input id="nc_label" type="text"></div>
+            <div class="field wide"><label>Link vào phòng</label><input id="nc_link" type="text" placeholder="https://zoom.us/j/..."></div>
+            <div class="field"><label>Meeting ID</label><input id="nc_id" type="text"></div>
+            <div class="field"><label>Passcode</label><input id="nc_pass" type="text"></div>
+          </div>
+          <div class="row-actions">
+            <button id="btnCreateCourse" class="btn-primary">Tạo lớp</button>
+            <button id="btnCancelNewCourse" class="btn-ghost">Đóng</button>
+          </div>
+        </div>
+
+        <div class="course-list" id="courseList"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 <script>
 (function(){
   const SUPABASE_URL = "https://tvhzojcfycbikxkenhev.supabase.co";
   const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2aHpvamNmeWNiaWt4a2VuaGV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxMjMzMzAsImV4cCI6MjEwMDY5OTMzMH0.-_hvVaUqsArDZcHHkv_5y0HSWNQuezyeYNTrzXEfmpU";
-  let ADMIN_PW = null;
-  let page = 0;
   const PAGE_SIZE = 30;
-  let currentSearch = '';
-  let currentTotal = 0;
+  const FETCH_CHUNK = 500;
+
+  let ADMIN_PW = null;
   let courses = [];
   let currentCourseSlug = null;
   let defaultCourseSlug = null;
+  let students = [];          // toàn bộ học viên của lớp đang chọn
+  let loadToken = 0;          // tránh lẫn dữ liệu khi đổi lớp nhanh
+  let page = 0;
+  let currentSearch = '';
+  let currentFilter = 'all';
+  let pendingImport = null;   // danh sách đã đọc từ file, chờ xác nhận
+  let slugTouched = false;
+  let renamingSlug = null;
 
   const el = (id) => document.getElementById(id);
+  const store = {
+    get(k){ try{ return localStorage.getItem('tcz_admin_' + k); }catch(e){ return null; } },
+    set(k, v){ try{ localStorage.setItem('tcz_admin_' + k, v); }catch(e){ /* bỏ qua */ } },
+  };
 
-  function currentCourse(){ return courses.find(c => c.slug === currentCourseSlug); }
-
-  async function refreshDefaultCourse(){
-    try{
-      const data = await rpc('list_courses_public', {});
-      if(data.status === 'ok'){ defaultCourseSlug = data.default_course_slug; }
-    }catch(e){ /* ignore */ }
-    updateDefaultBadge();
-  }
-
-  function updateDefaultBadge(){
-    const c = currentCourse();
-    el('defaultBadge').textContent = (c && c.slug === defaultCourseSlug) ? 'Đây đang là lớp mặc định' : '';
-  }
-
-  function populateCourseSelect(){
-    const sel = el('courseSelect');
-    sel.innerHTML = '';
-    courses.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c.slug;
-      opt.textContent = `${c.name} (${c.student_count})`;
-      sel.appendChild(opt);
-    });
-    sel.value = currentCourseSlug;
-  }
-
-  function applyCourseToSettingsForm(){
-    const c = currentCourse();
-    if(!c) return;
-    el('s_link').value = c.meeting_link || '';
-    el('s_id').value = c.meeting_id || '';
-    el('s_pass').value = c.passcode || '';
-    el('c_name').value = c.name || '';
-    el('thKey1').textContent = c.search_label || 'Mã tra cứu chính';
-    el('eKey1Label').textContent = c.search_label || 'Mã tra cứu chính';
-    updateDefaultBadge();
-  }
-
-  async function saveCourseName(){
-    const c = currentCourse();
-    if(!c) return;
-    const name = el('c_name').value.trim();
-    if(!name){ toast('Cần nhập tên lớp', true); return; }
-    try{
-      const data = await rpc('admin_update_course', {
-        p_password: ADMIN_PW,
-        p_course_slug: currentCourseSlug,
-        p_meeting_link: c.meeting_link || '',
-        p_meeting_id: c.meeting_id || '',
-        p_passcode: c.passcode || '',
-        p_name: name,
-      });
-      if(data.status === 'ok'){ toast('Đã lưu tên lớp'); await refreshCourses(); populateCourseSelect(); }
-      else toast('Không lưu được: ' + data.status, true);
-    }catch(e){ toast('Lỗi kết nối', true); }
-  }
-
-  async function setDefaultCourse(){
-    if(!currentCourseSlug) return;
-    try{
-      const data = await rpc('admin_set_default_course', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug });
-      if(data.status === 'ok'){ toast('Đã đặt làm lớp mặc định'); defaultCourseSlug = currentCourseSlug; updateDefaultBadge(); }
-      else toast('Không đặt được: ' + data.status, true);
-    }catch(e){ toast('Lỗi kết nối', true); }
-  }
-
-  async function importExcel(){
-    const fileInput = el('importFile');
-    const file = fileInput.files && fileInput.files[0];
-    if(!file){ toast('Chọn file trước đã', true); return; }
-    if(!currentCourseSlug){ toast('Chưa chọn lớp', true); return; }
-    el('importStatus').textContent = 'Đang đọc file...';
-    try{
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
-      const students = [];
-      for(let i = 1; i < rows.length; i++){
-        const r = rows[i];
-        if(!r || r.length === 0) continue;
-        const sttRaw = String(r[0] || '').trim();
-        if(!sttRaw) continue;
-        const stt = parseInt(sttRaw, 10);
-        if(!stt) continue;
-        students.push({
-          stt,
-          full_name: String(r[1] || '').trim(),
-          search_key1: String(r[2] || '').trim(),
-          search_key2: String(r[3] || '').trim(),
-          zoom_name: String(r[4] || '').trim(),
-        });
-      }
-      if(students.length === 0){ el('importStatus').textContent = ''; toast('Không đọc được dòng nào hợp lệ trong file', true); return; }
-      el('importStatus').textContent = `Đang nhập ${students.length} dòng vào lớp...`;
-      const result = await rpc('admin_bulk_upsert_course_students', {
-        p_password: ADMIN_PW,
-        p_course_slug: currentCourseSlug,
-        p_students: students,
-      });
-      if(result.status === 'ok'){
-        toast(`Đã nhập ${result.imported} học viên`);
-        el('importStatus').textContent = `Đã nhập ${result.imported} / ${students.length} dòng đọc được từ file.`;
-        fileInput.value = '';
-        await refreshCourses(); populateCourseSelect();
-        page = 0; currentSearch = ''; el('search').value = '';
-        loadStudents();
-      } else {
-        el('importStatus').textContent = '';
-        toast('Nhập thất bại: ' + (result.message || result.status), true);
-      }
-    }catch(e){
-      el('importStatus').textContent = '';
-      toast('Không đọc được file, kiểm tra lại định dạng (.xlsx/.xls/.csv)', true);
-    }
-  }
-
-  async function exportExcel(){
-    if(!currentCourseSlug){ toast('Chưa chọn lớp', true); return; }
-    const joinedOnly = el('joinedOnly').checked;
-    const c = currentCourse();
-    try{
-      toast('Đang lấy dữ liệu để xuất...');
-      const countData = await rpc('admin_list_course_students', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_search: currentSearch, p_limit: 1, p_offset: 0, p_joined_only: joinedOnly });
-      if(countData.status !== 'ok'){ toast('Không lấy được dữ liệu', true); return; }
-      const total = countData.total || 0;
-      if(total === 0){ toast('Không có học viên nào phù hợp để xuất', true); return; }
-      const fullData = await rpc('admin_list_course_students', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_search: currentSearch, p_limit: total, p_offset: 0, p_joined_only: joinedOnly });
-      if(fullData.status !== 'ok'){ toast('Không lấy được dữ liệu', true); return; }
-      const key1Label = (c && c.search_label) || 'Mã tra cứu chính';
-      const rows = (fullData.rows || []).map(r => ({
-        'STT': r.stt,
-        'Họ tên': r.full_name || '',
-        [key1Label]: r.search_key1 || '',
-        'Mã tra cứu phụ': r.search_key2 || '',
-        'Tên vào Zoom': r.zoom_name || '',
-        'Số lần tra cứu': r.retrieved_count || 0,
-        'Tra cứu gần nhất': r.retrieved_at ? fmtDT(r.retrieved_at) : '',
-        'Số lần vào Zoom': r.zoom_joined_count || 0,
-        'Vào Zoom gần nhất': r.zoom_joined_at ? fmtDT(r.zoom_joined_at) : '',
-        'Đã vào Zoom': r.zoom_joined_count > 0 ? 'Có' : 'Không',
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Học viên');
-      const courseName = (c && c.name) ? c.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'lop_hoc';
-      const suffix = joinedOnly ? '_da_vao_zoom' : '';
-      XLSX.writeFile(wb, `${courseName}${suffix}.xlsx`);
-      toast(`Đã xuất ${rows.length} học viên`);
-    }catch(e){ toast('Lỗi khi xuất file', true); }
-  }
-
-  async function refreshCourses(){
-    const data = await rpc('admin_list_courses', { p_password: ADMIN_PW });
-    if(data.status === 'ok'){ courses = data.courses || []; }
-  }
-
+  /* ---------------- Tiện ích ---------------- */
   async function rpc(fn, body){
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST',
@@ -364,140 +446,406 @@ td input{width:100%;padding:6px 8px;font-size:13px;border-radius:6px;border:1px 
     return res.json();
   }
 
+  let toastTimer = null;
   function toast(msg, isErr){
     const t = el('toast');
     t.textContent = msg;
     t.classList.toggle('err', !!isErr);
     t.classList.remove('hidden');
-    setTimeout(() => t.classList.add('hidden'), 2200);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
   }
 
-  async function unlock(){
-    const pw = el('pw').value;
-    if(!pw) return;
-    try{
-      const data = await rpc('admin_list_courses', { p_password: pw });
-      if(data.status === 'unauthorized'){
-        el('gateError').classList.remove('hidden');
-        return;
-      }
-      ADMIN_PW = pw;
-      courses = data.courses || [];
-      currentCourseSlug = courses.length ? courses[0].slug : null;
-      populateCourseSelect();
-      applyCourseToSettingsForm();
-      await refreshDefaultCourse();
-      el('gate').classList.add('hidden');
-      el('dashboard').classList.remove('hidden');
-      loadStudents();
-    }catch(e){
-      el('gateError').textContent = 'Có lỗi kết nối, thử lại.';
-      el('gateError').classList.remove('hidden');
-    }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
-
-  async function saveSettings(){
-    try{
-      const data = await rpc('admin_update_course', {
-        p_password: ADMIN_PW,
-        p_course_slug: currentCourseSlug,
-        p_meeting_link: el('s_link').value.trim(),
-        p_meeting_id: el('s_id').value.trim(),
-        p_passcode: el('s_pass').value.trim(),
-      });
-      if(data.status === 'ok'){ toast('Đã lưu thông tin phòng Zoom'); await refreshCourses(); populateCourseSelect(); }
-      else toast('Không lưu được: ' + data.status, true);
-    }catch(e){ toast('Lỗi kết nối', true); }
+  function norm(s){
+    return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
   }
-
-  function renderRows(rows){
-    const tbody = el('rows');
-    tbody.innerHTML = '';
-    rows.forEach(r => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${r.stt}</td>
-        <td><input data-field="full_name" value="${escapeAttr(r.full_name || '')}"></td>
-        <td><input data-field="search_key1" value="${escapeAttr(r.search_key1 || '')}"></td>
-        <td><input data-field="search_key2" value="${escapeAttr(r.search_key2 || '')}"></td>
-        <td><input data-field="zoom_name" value="${escapeAttr(r.zoom_name || '')}"></td>
-        <td class="muted">${r.retrieved_count || 0}${r.retrieved_at ? ' · ' + fmtDT(r.retrieved_at) : ''}</td>
-        <td class="muted">${r.zoom_joined_count || 0}${r.zoom_joined_at ? ' · ' + fmtDT(r.zoom_joined_at) : ''}</td>
-        <td>
-          <button class="btn-secondary btn-row-save">Lưu</button>
-          <button class="btn-danger btn-row-del">Xoá</button>
-        </td>
-      `;
-      tr.querySelector('.btn-row-save').addEventListener('click', async () => {
-        const payload = {
-          p_password: ADMIN_PW,
-          p_course_slug: currentCourseSlug,
-          p_stt: r.stt,
-          p_full_name: tr.querySelector('[data-field="full_name"]').value.trim(),
-          p_search_key1: tr.querySelector('[data-field="search_key1"]').value.trim(),
-          p_search_key2: tr.querySelector('[data-field="search_key2"]').value.trim() || null,
-          p_zoom_name: tr.querySelector('[data-field="zoom_name"]').value.trim(),
-        };
-        try{
-          const data = await rpc('admin_upsert_course_student', payload);
-          if(data.status === 'ok') toast(`Đã lưu STT ${r.stt}`);
-          else toast('Không lưu được', true);
-        }catch(e){ toast('Lỗi kết nối', true); }
-      });
-      tr.querySelector('.btn-row-del').addEventListener('click', async () => {
-        if(!confirm(`Xoá học viên STT ${r.stt} - ${r.full_name}?`)) return;
-        try{
-          const data = await rpc('admin_delete_course_student', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_stt: r.stt });
-          if(data.status === 'ok'){ toast(`Đã xoá STT ${r.stt}`); loadStudents(); }
-          else toast('Không xoá được', true);
-        }catch(e){ toast('Lỗi kết nối', true); }
-      });
-      tbody.appendChild(tr);
-    });
-  }
-
   function fmtDT(iso){
     const d = new Date(iso);
     return d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN');
   }
+  function fmtShort(iso){
+    const d = new Date(iso);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  function pct(a, b){ return b ? Math.round(a * 100 / b) : 0; }
 
-  function escapeAttr(s){
-    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  async function copyText(text){
+    if(!text){ toast('Chưa có gì để sao chép', true); return; }
+    try{
+      await navigator.clipboard.writeText(text);
+    }catch(e){
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(e2){ /* bỏ qua */ }
+      ta.remove();
+    }
+    toast('Đã sao chép');
+  }
+
+  function formatMeetingId(digits){
+    if(digits.length === 11) return digits.replace(/(\d{3})(\d{4})(\d{4})/, '$1 $2 $3');
+    if(digits.length === 10) return digits.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+    if(digits.length === 9) return digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+    return digits;
+  }
+  function meetingIdFromLink(link){
+    const m = String(link || '').match(/\/(?:j|s|wc\/join)\/(\d{9,11})/);
+    return m ? formatMeetingId(m[1]) : null;
+  }
+  function slugify(name){
+    return norm(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  }
+
+  function currentCourse(){ return courses.find(c => c.slug === currentCourseSlug); }
+  function key1Label(){ const c = currentCourse(); return (c && c.search_label) || 'Mã tra cứu chính'; }
+  function lookupUrl(slug){
+    const u = new URL('index.html', window.location.href);
+    u.search = ''; u.hash = '';
+    return slug ? `${u.href}?course=${encodeURIComponent(slug)}` : u.href;
+  }
+
+  /* ---------------- Tải dữ liệu ---------------- */
+  async function refreshCourses(){
+    const data = await rpc('admin_list_courses', { p_password: ADMIN_PW });
+    if(data.status === 'ok'){ courses = data.courses || []; }
+  }
+  async function refreshDefaultCourse(){
+    try{
+      const data = await rpc('list_courses_public', {});
+      if(data.status === 'ok'){ defaultCourseSlug = data.default_course_slug; }
+    }catch(e){ /* bỏ qua */ }
   }
 
   async function loadStudents(){
-    if(!currentCourseSlug) return;
+    if(!currentCourseSlug){ students = []; renderAll(); return; }
+    const token = ++loadToken;
+    const slug = currentCourseSlug;
+    el('rowsEmpty').textContent = 'Đang tải danh sách…';
+    el('rowsEmpty').classList.remove('hidden');
+    el('rows').innerHTML = '';
     try{
-      const data = await rpc('admin_list_course_students', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_search: currentSearch, p_limit: PAGE_SIZE, p_offset: page * PAGE_SIZE, p_joined_only: el('joinedOnly').checked });
-      if(data.status !== 'ok'){ toast('Không tải được danh sách', true); return; }
-      currentTotal = data.total;
-      renderRows(data.rows || []);
-      el('totalCount').textContent = `${data.total} học viên`;
-      const maxPage = Math.max(0, Math.ceil(currentTotal / PAGE_SIZE) - 1);
-      el('pageInfo').textContent = `Trang ${page + 1} / ${maxPage + 1}`;
-      el('btnPrev').disabled = page <= 0;
-      el('btnNext').disabled = page >= maxPage;
+      const all = [];
+      let total = Infinity;
+      while(all.length < total){
+        const data = await rpc('admin_list_course_students', {
+          p_password: ADMIN_PW, p_course_slug: slug, p_search: '',
+          p_limit: FETCH_CHUNK, p_offset: all.length, p_joined_only: false,
+        });
+        if(token !== loadToken) return;
+        if(data.status !== 'ok'){ toast('Không tải được danh sách', true); return; }
+        total = data.total || 0;
+        const rows = data.rows || [];
+        if(rows.length === 0) break;
+        all.push(...rows);
+      }
+      students = all.sort((a, b) => a.stt - b.stt);
+      renderAll();
+    }catch(e){
+      if(token === loadToken) toast('Lỗi kết nối', true);
+    }
+  }
+
+  /* ---------------- Lọc & thống kê ---------------- */
+  const isLooked = (r) => (r.retrieved_count || 0) > 0;
+  const isJoined = (r) => (r.zoom_joined_count || 0) > 0;
+  const FILTERS = {
+    all: () => true,
+    looked: isLooked,
+    joined: isJoined,
+    notjoined: (r) => isLooked(r) && !isJoined(r),
+    notlooked: (r) => !isLooked(r),
+  };
+  function filteredStudents(){
+    const q = norm(currentSearch.trim());
+    const f = FILTERS[currentFilter] || FILTERS.all;
+    return students.filter(r => {
+      if(!f(r)) return false;
+      if(!q) return true;
+      return norm(`${r.stt} ${r.full_name || ''} ${r.search_key1 || ''} ${r.search_key2 || ''} ${r.zoom_name || ''}`).includes(q);
+    });
+  }
+  function nextStt(){
+    return students.reduce((m, r) => Math.max(m, r.stt || 0), 0) + 1;
+  }
+
+  /* ---------------- Hiển thị ---------------- */
+  function renderAll(){
+    renderHeader();
+    renderOverview();
+    renderStudents();
+    renderImportLabels();
+    renderZoom();
+    renderCourses();
+  }
+
+  function renderHeader(){
+    const sel = el('courseSelect');
+    sel.innerHTML = '';
+    courses.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.slug;
+      const count = c.slug === currentCourseSlug ? students.length : c.student_count;
+      opt.textContent = `${c.name} (${count})${c.slug === defaultCourseSlug ? ' · mặc định' : ''}`;
+      sel.appendChild(opt);
+    });
+    sel.value = currentCourseSlug || '';
+    el('tabCount').textContent = students.length;
+    el('tabCourseCount').textContent = courses.length;
+    el('btnOpenLookup').href = lookupUrl(currentCourseSlug);
+  }
+
+  function renderOverview(){
+    const c = currentCourse();
+    const total = students.length;
+    const looked = students.filter(isLooked).length;
+    const joined = students.filter(isJoined).length;
+    const not = total - looked;
+
+    el('stTotal').textContent = total;
+    el('stLooked').textContent = looked;
+    el('stLookedLbl').textContent = `Đã tra cứu · ${pct(looked, total)}%`;
+    el('stLookedBar').style.width = pct(looked, total) + '%';
+    el('stJoined').textContent = joined;
+    el('stJoinedLbl').textContent = `Đã bấm vào Zoom · ${pct(joined, total)}%`;
+    el('stJoinedBar').style.width = pct(joined, total) + '%';
+    el('stNot').textContent = not;
+    el('stNotBar').style.width = pct(not, total) + '%';
+
+    const isDefault = c && c.slug === defaultCourseSlug;
+    el('defaultBadge').classList.toggle('hidden', !isDefault);
+    el('ovLink').textContent = c ? lookupUrl(c.slug) : '';
+    el('ovId').textContent = (c && c.meeting_id) || '';
+    el('ovPass').textContent = (c && c.passcode) || '';
+    el('ovLinkHint').textContent = isDefault
+      ? `Đây là lớp mặc định nên link chung ${lookupUrl(null)} cũng mở đúng lớp này.`
+      : 'Link trên mở thẳng lớp này. Muốn link chung cũng mở lớp này thì đặt làm lớp mặc định ở thẻ “Quản lý lớp học”.';
+
+    const notices = [];
+    if(!c){
+      notices.push(['Chưa có lớp nào. Hãy tạo lớp đầu tiên.', 'courses', 'Tạo lớp']);
+    } else {
+      if(!c.meeting_link || !c.meeting_id) notices.push(['Lớp này chưa có đủ thông tin phòng Zoom, học viên tra cứu sẽ không vào được phòng.', 'zoom', 'Điền ngay']);
+      if(total === 0) notices.push(['Lớp này chưa có học viên nào.', 'import', 'Thêm danh sách']);
+    }
+    el('ovNotices').innerHTML = notices.map(n =>
+      `<div class="notice"><span>${esc(n[0])}</span><button class="btn-mini" data-goto="${n[1]}">${esc(n[2])}</button></div>`).join('');
+
+    const events = [];
+    students.forEach(r => {
+      if(r.zoom_joined_at) events.push({ t: r.zoom_joined_at, r, kind: 'joined' });
+      if(r.retrieved_at) events.push({ t: r.retrieved_at, r, kind: 'looked' });
+    });
+    events.sort((a, b) => new Date(b.t) - new Date(a.t));
+    const top = events.slice(0, 8);
+    el('ovActivity').innerHTML = top.length
+      ? top.map(e => `<li><span><b>${esc(e.r.full_name || ('STT ' + e.r.stt))}</b> <span class="badge ${e.kind === 'joined' ? 'ok' : 'brand'}">${e.kind === 'joined' ? 'bấm vào Zoom' : 'tra cứu'}</span></span><span class="muted">${fmtShort(e.t)}</span></li>`).join('')
+      : '<li class="empty" style="display:block;">Chưa có ai tra cứu.</li>';
+  }
+
+  function renderStudents(){
+    el('thKey1').textContent = key1Label();
+    el('eKey1Label').textContent = key1Label();
+
+    const count = (k) => students.filter(FILTERS[k]).length;
+    el('chAll').textContent = `(${students.length})`;
+    el('chLooked').textContent = `(${count('looked')})`;
+    el('chJoined').textContent = `(${count('joined')})`;
+    el('chNotJoined').textContent = `(${count('notjoined')})`;
+    el('chNot').textContent = `(${count('notlooked')})`;
+    document.querySelectorAll('#chips .chip').forEach(ch => ch.classList.toggle('active', ch.dataset.filter === currentFilter));
+
+    const list = filteredStudents();
+    const maxPage = Math.max(0, Math.ceil(list.length / PAGE_SIZE) - 1);
+    if(page > maxPage) page = maxPage;
+    const pageRows = list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+    const tbody = el('rows');
+    tbody.innerHTML = '';
+    pageRows.forEach(r => tbody.appendChild(buildRow(r)));
+
+    const empty = el('rowsEmpty');
+    if(list.length === 0){
+      empty.textContent = students.length === 0
+        ? 'Lớp chưa có học viên. Bấm “+ Thêm học viên” hoặc sang thẻ “Thêm danh sách” để nhập từ Excel.'
+        : 'Không có học viên nào khớp với tìm kiếm / bộ lọc.';
+      empty.classList.remove('hidden');
+    } else empty.classList.add('hidden');
+
+    el('pageInfo').textContent = `Trang ${page + 1} / ${maxPage + 1} · ${list.length} học viên`;
+    el('btnPrev').disabled = page <= 0;
+    el('btnNext').disabled = page >= maxPage;
+  }
+
+  function statusCell(count, at, okClass){
+    if(!count) return '<span class="badge off">Chưa</span>';
+    return `<span class="badge ${okClass}">${count} lần</span>${at ? ` <span class="muted small">${fmtShort(at)}</span>` : ''}`;
+  }
+
+  function buildRow(r){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="nowrap"><b>${esc(r.stt)}</b></td>
+      <td><input data-field="full_name" value="${esc(r.full_name || '')}"></td>
+      <td><input data-field="search_key1" value="${esc(r.search_key1 || '')}"></td>
+      <td><input data-field="search_key2" value="${esc(r.search_key2 || '')}"></td>
+      <td><input data-field="zoom_name" value="${esc(r.zoom_name || '')}"></td>
+      <td class="nowrap">${statusCell(r.retrieved_count, r.retrieved_at, 'brand')}</td>
+      <td class="nowrap">${statusCell(r.zoom_joined_count, r.zoom_joined_at, 'ok')}</td>
+      <td class="nowrap">
+        <button class="btn-mini btn-row-save">Lưu</button>
+        <button class="btn-mini btn-row-copy" title="Sao chép tên vào Zoom">Chép tên</button>
+        <button class="btn-danger btn-row-del">Xoá</button>
+      </td>`;
+    const val = (f) => tr.querySelector(`[data-field="${f}"]`).value.trim();
+    const save = async () => {
+      try{
+        const data = await rpc('admin_upsert_course_student', {
+          p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_stt: r.stt,
+          p_full_name: val('full_name'), p_search_key1: val('search_key1'),
+          p_search_key2: val('search_key2') || null, p_zoom_name: val('zoom_name'),
+        });
+        if(data.status === 'ok'){
+          r.full_name = val('full_name'); r.search_key1 = val('search_key1');
+          r.search_key2 = val('search_key2'); r.zoom_name = val('zoom_name');
+          tr.classList.remove('dirty');
+          toast(`Đã lưu STT ${r.stt}`);
+        } else toast('Không lưu được', true);
+      }catch(e){ toast('Lỗi kết nối', true); }
+    };
+    tr.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => tr.classList.add('dirty'));
+      inp.addEventListener('keydown', (e) => { if(e.key === 'Enter') save(); });
+    });
+    tr.querySelector('.btn-row-save').addEventListener('click', save);
+    tr.querySelector('.btn-row-copy').addEventListener('click', () => copyText(val('zoom_name')));
+    tr.querySelector('.btn-row-del').addEventListener('click', async () => {
+      if(!confirm(`Xoá học viên STT ${r.stt} - ${r.full_name}?`)) return;
+      try{
+        const data = await rpc('admin_delete_course_student', { p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_stt: r.stt });
+        if(data.status === 'ok'){
+          students = students.filter(x => x !== r);
+          toast(`Đã xoá STT ${r.stt}`);
+          renderAll();
+        } else toast('Không xoá được', true);
+      }catch(e){ toast('Lỗi kết nối', true); }
+    });
+    return tr;
+  }
+
+  function renderImportLabels(){
+    const c = currentCourse();
+    el('impCourseName').textContent = c ? c.name : '(chưa chọn lớp)';
+    el('impKey1').textContent = key1Label();
+    el('impThKey1').textContent = key1Label();
+  }
+
+  function renderZoom(){
+    const c = currentCourse();
+    el('zoomCourseName').textContent = c ? c.name : '';
+    el('s_link').value = (c && c.meeting_link) || '';
+    el('s_id').value = (c && c.meeting_id) || '';
+    el('s_pass').value = (c && c.passcode) || '';
+    const full = c && c.meeting_link && c.meeting_id;
+    el('zoomStatus').textContent = full ? 'Đã có thông tin phòng' : 'Chưa đủ thông tin';
+    el('zoomStatus').className = 'badge ' + (full ? 'ok' : 'warn');
+    updateTestZoom();
+    el('sLinkHint').textContent = 'Dán link Zoom vào đây, Meeting ID sẽ tự điền.';
+    el('sLinkHint').className = 'hint';
+  }
+  function updateTestZoom(){
+    const link = el('s_link').value.trim();
+    const a = el('btnTestZoom');
+    const ok = /^https?:\/\//i.test(link);
+    a.href = ok ? link : '#';
+    a.classList.toggle('hidden', !ok);
+  }
+
+  function renderCourses(){
+    const box = el('courseList');
+    if(courses.length === 0){ box.innerHTML = '<div class="empty">Chưa có lớp nào.</div>'; return; }
+    box.innerHTML = '';
+    courses.forEach(c => {
+      const isCurrent = c.slug === currentCourseSlug;
+      const isDefault = c.slug === defaultCourseSlug;
+      const hasZoom = c.meeting_link && c.meeting_id;
+      const count = isCurrent ? students.length : c.student_count;
+      const div = document.createElement('div');
+      div.className = 'course-item' + (isCurrent ? ' current' : '');
+      div.innerHTML = `
+        <div class="info">
+          <div class="name">${esc(c.name)}</div>
+          <div class="meta">
+            <span>Mã: <b>${esc(c.slug)}</b></span>·<span>${esc(count)} học viên</span>·<span>Tra cứu theo: ${esc(c.search_label || '—')}</span>
+            ${isDefault ? '<span class="badge brand">Mặc định</span>' : ''}
+            ${isCurrent ? '<span class="badge ok">Đang quản lý</span>' : ''}
+            ${hasZoom ? '' : '<span class="badge warn">Chưa có phòng Zoom</span>'}
+          </div>
+          <div class="rename ${renamingSlug === c.slug ? '' : 'hidden'}">
+            <input type="text" class="rename-input" value="${esc(c.name)}">
+            <button class="btn-mini act-rename-save">Lưu tên</button>
+            <button class="btn-mini act-rename-cancel">Huỷ</button>
+          </div>
+        </div>
+        <div class="row-actions">
+          ${isCurrent ? '' : '<button class="btn-secondary act-select">Quản lý lớp này</button>'}
+          <button class="btn-ghost act-rename">Đổi tên</button>
+          ${isDefault ? '' : '<button class="btn-ghost act-default">Đặt mặc định</button>'}
+          <button class="btn-ghost act-copy">Chép link</button>
+        </div>`;
+      const q = (s) => div.querySelector(s);
+      if(q('.act-select')) q('.act-select').addEventListener('click', () => { selectCourse(c.slug); showTab('overview'); });
+      q('.act-rename').addEventListener('click', () => { renamingSlug = renamingSlug === c.slug ? null : c.slug; renderCourses(); });
+      q('.act-rename-cancel').addEventListener('click', () => { renamingSlug = null; renderCourses(); });
+      q('.act-rename-save').addEventListener('click', () => renameCourse(c, q('.rename-input').value.trim()));
+      q('.rename-input').addEventListener('keydown', (e) => { if(e.key === 'Enter') renameCourse(c, q('.rename-input').value.trim()); });
+      if(q('.act-default')) q('.act-default').addEventListener('click', () => setDefaultCourse(c.slug));
+      q('.act-copy').addEventListener('click', () => copyText(lookupUrl(c.slug)));
+      box.appendChild(div);
+    });
+  }
+
+  /* ---------------- Điều hướng ---------------- */
+  function showTab(name){
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+    store.set('tab', name);
+    window.scrollTo(0, 0);
+  }
+  function selectCourse(slug){
+    currentCourseSlug = slug;
+    store.set('course', slug);
+    page = 0; currentSearch = ''; currentFilter = 'all';
+    el('search').value = '';
+    students = [];
+    resetImport();
+    closeAddBox();
+    renderAll();
+    loadStudents();
+  }
+
+  /* ---------------- Lớp học ---------------- */
+  async function renameCourse(c, name){
+    if(!name){ toast('Cần nhập tên lớp', true); return; }
+    try{
+      const data = await rpc('admin_update_course', {
+        p_password: ADMIN_PW, p_course_slug: c.slug,
+        p_meeting_link: c.meeting_link || '', p_meeting_id: c.meeting_id || '', p_passcode: c.passcode || '',
+        p_name: name,
+      });
+      if(data.status === 'ok'){ toast('Đã lưu tên lớp'); renamingSlug = null; await refreshCourses(); renderAll(); }
+      else toast('Không lưu được: ' + data.status, true);
     }catch(e){ toast('Lỗi kết nối', true); }
   }
 
-  async function upsertFromForm(){
-    const stt = parseInt(el('e_stt').value, 10);
-    if(!stt){ toast('Cần nhập STT', true); return; }
+  async function setDefaultCourse(slug){
     try{
-      const data = await rpc('admin_upsert_course_student', {
-        p_password: ADMIN_PW,
-        p_course_slug: currentCourseSlug,
-        p_stt: stt,
-        p_full_name: el('e_name').value.trim(),
-        p_search_key1: el('e_stk').value.trim(),
-        p_search_key2: el('e_phone').value.trim() || null,
-        p_zoom_name: el('e_zoom').value.trim(),
-      });
-      if(data.status === 'ok'){
-        toast(`Đã lưu STT ${stt}`);
-        el('e_stt').value=''; el('e_name').value=''; el('e_stk').value=''; el('e_phone').value=''; el('e_zoom').value='';
-        loadStudents();
-      } else toast('Không lưu được', true);
+      const data = await rpc('admin_set_default_course', { p_password: ADMIN_PW, p_course_slug: slug });
+      if(data.status === 'ok'){ toast('Đã đặt làm lớp mặc định'); defaultCourseSlug = slug; renderAll(); }
+      else toast('Không đặt được: ' + data.status, true);
     }catch(e){ toast('Lỗi kết nối', true); }
   }
 
@@ -505,53 +853,360 @@ td input{width:100%;padding:6px 8px;font-size:13px;border-radius:6px;border:1px 
     const slug = el('nc_slug').value.trim().toLowerCase();
     const name = el('nc_name').value.trim();
     const label = el('nc_label').value.trim();
-    if(!slug || !name || !label){ toast('Cần nhập đủ mã lớp / tên / trường tra cứu', true); return; }
+    if(!slug || !name || !label){ toast('Cần nhập đủ tên lớp / mã lớp / trường tra cứu', true); return; }
+    if(courses.some(c => c.slug === slug)){ toast('Mã lớp này đã có, hãy đổi mã khác', true); return; }
     try{
       const data = await rpc('admin_create_course', {
-        p_password: ADMIN_PW,
-        p_slug: slug,
-        p_name: name,
-        p_search_label: label,
+        p_password: ADMIN_PW, p_slug: slug, p_name: name, p_search_label: label,
         p_meeting_link: el('nc_link').value.trim() || null,
         p_meeting_id: el('nc_id').value.trim() || null,
         p_passcode: el('nc_pass').value.trim() || null,
       });
       if(data.status === 'ok'){
         toast('Đã tạo lớp ' + name);
-        el('nc_slug').value=''; el('nc_name').value=''; el('nc_label').value=''; el('nc_id').value=''; el('nc_pass').value=''; el('nc_link').value='';
+        ['nc_slug','nc_name','nc_label','nc_id','nc_pass','nc_link'].forEach(id => el(id).value = '');
+        slugTouched = false;
         el('newCourseForm').classList.add('hidden');
         await refreshCourses();
-        currentCourseSlug = slug;
-        populateCourseSelect();
-        applyCourseToSettingsForm();
-        page = 0; currentSearch=''; el('search').value='';
-        loadStudents();
+        selectCourse(slug);
+        showTab('import');
       } else toast('Không tạo được: ' + (data.message || data.status), true);
     }catch(e){ toast('Lỗi kết nối', true); }
   }
 
+  /* ---------------- Phòng Zoom ---------------- */
+  async function saveSettings(){
+    if(!currentCourseSlug) return;
+    try{
+      const data = await rpc('admin_update_course', {
+        p_password: ADMIN_PW, p_course_slug: currentCourseSlug,
+        p_meeting_link: el('s_link').value.trim(),
+        p_meeting_id: el('s_id').value.trim(),
+        p_passcode: el('s_pass').value.trim(),
+      });
+      if(data.status === 'ok'){ toast('Đã lưu thông tin phòng Zoom'); await refreshCourses(); renderAll(); }
+      else toast('Không lưu được: ' + data.status, true);
+    }catch(e){ toast('Lỗi kết nối', true); }
+  }
+  function autoFillMeetingId(linkInput, idInput, hintEl){
+    const id = meetingIdFromLink(linkInput.value);
+    if(id && idInput.value.replace(/\s/g, '') !== id.replace(/\s/g, '')){
+      idInput.value = id;
+      if(hintEl){ hintEl.textContent = `Đã tự điền Meeting ID ${id} từ link. Nhớ kiểm tra Passcode.`; hintEl.className = 'hint ok'; }
+    }
+  }
+
+  /* ---------------- Thêm / sửa 1 học viên ---------------- */
+  function openAddBox(){
+    el('addBox').classList.remove('hidden');
+    el('e_stt').value = nextStt();
+    updateSttHint();
+    el('e_name').focus();
+  }
+  function closeAddBox(){ el('addBox').classList.add('hidden'); }
+  function updateSttHint(){
+    const stt = parseInt(el('e_stt').value, 10);
+    const hit = students.find(r => r.stt === stt);
+    const h = el('eSttHint');
+    if(hit){ h.textContent = `STT này đã có: ${hit.full_name || ''}. Lưu sẽ ghi đè lên người này.`; h.className = 'hint warn'; }
+    else if(stt){ h.textContent = 'STT mới, sẽ thêm học viên mới.'; h.className = 'hint ok'; }
+    else { h.textContent = ''; }
+  }
+  async function upsertFromForm(){
+    const stt = parseInt(el('e_stt').value, 10);
+    if(!stt){ toast('Cần nhập STT', true); return; }
+    const name = el('e_name').value.trim();
+    if(!name){ toast('Cần nhập họ tên', true); return; }
+    const row = {
+      stt, full_name: name,
+      search_key1: el('e_stk').value.trim(),
+      search_key2: el('e_phone').value.trim(),
+      zoom_name: el('e_zoom').value.trim() || `${stt} - ${name}`,
+    };
+    try{
+      const data = await rpc('admin_upsert_course_student', {
+        p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_stt: stt,
+        p_full_name: row.full_name, p_search_key1: row.search_key1,
+        p_search_key2: row.search_key2 || null, p_zoom_name: row.zoom_name,
+      });
+      if(data.status === 'ok'){
+        toast(`Đã lưu STT ${stt}`);
+        const hit = students.find(r => r.stt === stt);
+        if(hit) Object.assign(hit, row);
+        else { students.push(Object.assign({ retrieved_count: 0, zoom_joined_count: 0 }, row)); students.sort((a, b) => a.stt - b.stt); }
+        ['e_name','e_stk','e_phone','e_zoom'].forEach(id => el(id).value = '');
+        renderAll();
+        el('e_stt').value = nextStt();
+        updateSttHint();
+        el('e_name').focus();
+      } else toast('Không lưu được', true);
+    }catch(e){ toast('Lỗi kết nối', true); }
+  }
+
+  /* ---------------- Nhập / xuất Excel ---------------- */
+  function resetImport(){
+    pendingImport = null;
+    el('importFile').value = '';
+    el('stepPreview').classList.add('hidden');
+    el('importStatus').textContent = '';
+  }
+
+  async function readImportFile(file){
+    if(!file) return;
+    if(!currentCourseSlug){ toast('Chưa chọn lớp', true); return; }
+    el('importStatus').textContent = 'Đang đọc file…';
+    try{
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+      const list = [];
+      let skipped = 0;
+      for(let i = 1; i < rows.length; i++){
+        const r = rows[i];
+        if(!r || r.length === 0) continue;
+        const sttRaw = String(r[0] || '').trim();
+        const stt = parseInt(sttRaw, 10);
+        if(!sttRaw || !stt){ if(r.some(x => String(x).trim())) skipped++; continue; }
+        list.push({
+          stt,
+          full_name: String(r[1] || '').trim(),
+          search_key1: String(r[2] || '').trim(),
+          search_key2: String(r[3] || '').trim(),
+          zoom_name: String(r[4] || '').trim(),
+        });
+      }
+      el('importStatus').textContent = '';
+      if(list.length === 0){ toast('Không đọc được dòng nào hợp lệ trong file', true); return; }
+      pendingImport = list;
+      renderImportPreview(file.name, skipped);
+    }catch(e){
+      el('importStatus').textContent = '';
+      toast('Không đọc được file, kiểm tra lại định dạng (.xlsx/.xls/.csv)', true);
+    }
+  }
+
+  function renderImportPreview(fileName, skipped){
+    const list = pendingImport;
+    const existing = new Set(students.map(r => r.stt));
+    const seen = new Set(); const dup = new Set();
+    list.forEach(r => { if(seen.has(r.stt)) dup.add(r.stt); seen.add(r.stt); });
+    const nNew = list.filter(r => !existing.has(r.stt)).length;
+    const nUpd = list.length - nNew;
+    const noName = list.filter(r => !r.full_name).length;
+    const noKey = list.filter(r => !r.search_key1).length;
+    const noZoom = list.filter(r => !r.zoom_name).length;
+
+    el('impFileName').textContent = `File: ${fileName} · đọc được ${list.length} dòng`;
+    el('impSummary').innerHTML =
+      `<span class="badge ok">${nNew} học viên mới</span>` +
+      `<span class="badge brand">${nUpd} cập nhật (trùng STT)</span>`;
+
+    const warns = [];
+    if(dup.size) warns.push(`Có ${dup.size} STT bị lặp trong file (${[...dup].slice(0, 8).join(', ')}${dup.size > 8 ? '…' : ''}). Dòng sau sẽ đè dòng trước.`);
+    if(noName) warns.push(`${noName} dòng thiếu họ tên.`);
+    if(noKey) warns.push(`${noKey} dòng thiếu ${key1Label()} nên sẽ không tra cứu được.`);
+    if(noZoom) warns.push(`${noZoom} dòng thiếu tên vào Zoom.`);
+    if(skipped) warns.push(`${skipped} dòng bị bỏ qua vì cột STT không phải số.`);
+    el('impWarnings').innerHTML = warns.map(w => `<div class="notice">${esc(w)}</div>`).join('');
+
+    const LIMIT = 12;
+    el('impRows').innerHTML = list.slice(0, LIMIT).map(r => `
+      <tr>
+        <td>${esc(r.stt)}</td><td>${esc(r.full_name)}</td><td>${esc(r.search_key1)}</td>
+        <td>${esc(r.search_key2)}</td><td>${esc(r.zoom_name)}</td>
+        <td>${existing.has(r.stt) ? '<span class="badge brand">Cập nhật</span>' : '<span class="badge ok">Mới</span>'}</td>
+      </tr>`).join('');
+    el('impMore').textContent = list.length > LIMIT ? `… và ${list.length - LIMIT} dòng nữa.` : '';
+    el('btnImport').textContent = `Nhập ${list.length} dòng vào lớp`;
+    el('stepPreview').classList.remove('hidden');
+  }
+
+  async function confirmImport(){
+    if(!pendingImport || !currentCourseSlug) return;
+    const list = pendingImport;
+    el('btnImport').disabled = true;
+    el('importStatus').textContent = `Đang nhập ${list.length} dòng vào lớp…`;
+    try{
+      const result = await rpc('admin_bulk_upsert_course_students', {
+        p_password: ADMIN_PW, p_course_slug: currentCourseSlug, p_students: list,
+      });
+      if(result.status === 'ok'){
+        toast(`Đã nhập ${result.imported} học viên`);
+        resetImport();
+        el('importStatus').textContent = `Đã nhập ${result.imported} / ${list.length} dòng đọc được từ file.`;
+        await refreshCourses();
+        page = 0; currentSearch = ''; currentFilter = 'all'; el('search').value = '';
+        await loadStudents();
+        showTab('students');
+      } else {
+        el('importStatus').textContent = '';
+        toast('Nhập thất bại: ' + (result.message || result.status), true);
+      }
+    }catch(e){
+      el('importStatus').textContent = '';
+      toast('Lỗi kết nối khi nhập', true);
+    }
+    el('btnImport').disabled = false;
+  }
+
+  function downloadTemplate(){
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['STT', 'Họ và tên', key1Label(), 'Mã tra cứu phụ', 'Tên vào Zoom'],
+      [1, 'Nguyễn Văn A', '', '', '1 - Nguyễn Văn A'],
+    ]);
+    ws['!cols'] = [{ wch: 6 }, { wch: 26 }, { wch: 20 }, { wch: 18 }, { wch: 30 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Danh sách');
+    XLSX.writeFile(wb, 'mau_danh_sach_hoc_vien.xlsx');
+  }
+
+  function exportExcel(){
+    const c = currentCourse();
+    if(!c){ toast('Chưa chọn lớp', true); return; }
+    const list = filteredStudents();
+    if(list.length === 0){ toast('Không có học viên nào phù hợp để xuất', true); return; }
+    const rows = list.map(r => ({
+      'STT': r.stt,
+      'Họ tên': r.full_name || '',
+      [key1Label()]: r.search_key1 || '',
+      'Mã tra cứu phụ': r.search_key2 || '',
+      'Tên vào Zoom': r.zoom_name || '',
+      'Số lần tra cứu': r.retrieved_count || 0,
+      'Tra cứu gần nhất': r.retrieved_at ? fmtDT(r.retrieved_at) : '',
+      'Số lần vào Zoom': r.zoom_joined_count || 0,
+      'Vào Zoom gần nhất': r.zoom_joined_at ? fmtDT(r.zoom_joined_at) : '',
+      'Đã vào Zoom': isJoined(r) ? 'Có' : 'Không',
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Học viên');
+    const courseName = c.name ? c.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'lop_hoc';
+    const suffix = { all: '', looked: '_da_tra_cuu', joined: '_da_vao_zoom', notjoined: '_chua_vao_zoom', notlooked: '_chua_tra_cuu' }[currentFilter] || '';
+    XLSX.writeFile(wb, `${courseName}${suffix}.xlsx`);
+    toast(`Đã xuất ${rows.length} học viên`);
+  }
+
+  function copyClassMessage(){
+    const c = currentCourse();
+    if(!c){ toast('Chưa chọn lớp', true); return; }
+    const lines = [
+      `Thông tin vào lớp: ${c.name}`,
+      `1. Mở link: ${lookupUrl(c.slug)}`,
+      `2. Nhập ${c.search_label || 'thông tin đã đăng ký'} để lấy tên vào Zoom.`,
+      '3. Đổi tên hiển thị trên Zoom đúng như tên được cấp rồi bấm vào phòng.',
+    ];
+    if(c.meeting_id) lines.push(`Meeting ID: ${c.meeting_id}${c.passcode ? ' · Passcode: ' + c.passcode : ''}`);
+    copyText(lines.join('\n'));
+  }
+
+  /* ---------------- Đăng nhập ---------------- */
+  async function unlock(){
+    const pw = el('pw').value;
+    if(!pw) return;
+    el('btnUnlock').disabled = true;
+    try{
+      const data = await rpc('admin_list_courses', { p_password: pw });
+      if(data.status === 'unauthorized'){
+        el('gateError').textContent = 'Sai mật khẩu, thử lại nhé.';
+        el('gateError').classList.remove('hidden');
+        el('btnUnlock').disabled = false;
+        return;
+      }
+      ADMIN_PW = pw;
+      el('pw').value = '';
+      courses = data.courses || [];
+      await refreshDefaultCourse();
+      const saved = store.get('course');
+      currentCourseSlug = (courses.find(c => c.slug === saved) || courses.find(c => c.slug === defaultCourseSlug) || courses[0] || {}).slug || null;
+      el('gate').classList.add('hidden');
+      el('dashboard').classList.remove('hidden');
+      renderAll();
+      const savedTab = store.get('tab');
+      showTab(courses.length === 0 ? 'courses' : (document.getElementById('view-' + savedTab) ? savedTab : 'overview'));
+      loadStudents();
+    }catch(e){
+      el('gateError').textContent = 'Có lỗi kết nối, thử lại.';
+      el('gateError').classList.remove('hidden');
+    }
+    el('btnUnlock').disabled = false;
+  }
+
+  /* ---------------- Gắn sự kiện ---------------- */
   el('btnUnlock').addEventListener('click', unlock);
   el('pw').addEventListener('keydown', (e) => { if(e.key === 'Enter') unlock(); });
   el('btnLock').addEventListener('click', () => location.reload());
-  el('btnSaveSettings').addEventListener('click', saveSettings);
-  el('courseSelect').addEventListener('change', () => {
-    currentCourseSlug = el('courseSelect').value;
-    applyCourseToSettingsForm();
-    page = 0; currentSearch = ''; el('search').value = '';
-    loadStudents();
+
+  el('tabs').addEventListener('click', (e) => {
+    const t = e.target.closest('.tab');
+    if(t) showTab(t.dataset.tab);
   });
-  el('btnToggleNewCourse').addEventListener('click', () => el('newCourseForm').classList.toggle('hidden'));
-  el('btnCreateCourse').addEventListener('click', createCourse);
-  el('btnSaveCourseName').addEventListener('click', saveCourseName);
-  el('btnSetDefault').addEventListener('click', setDefaultCourse);
-  el('btnImport').addEventListener('click', importExcel);
-  el('btnSearch').addEventListener('click', () => { currentSearch = el('search').value.trim(); page = 0; loadStudents(); });
-  el('search').addEventListener('keydown', (e) => { if(e.key === 'Enter'){ currentSearch = el('search').value.trim(); page = 0; loadStudents(); } });
-  el('joinedOnly').addEventListener('change', () => { page = 0; loadStudents(); });
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-goto]');
+    if(go){ showTab(go.dataset.goto); return; }
+    const gf = e.target.closest('[data-goto-filter]');
+    if(gf){ currentFilter = gf.dataset.gotoFilter; page = 0; renderStudents(); showTab('students'); return; }
+    const cp = e.target.closest('[data-copy]');
+    if(cp){ copyText(el(cp.dataset.copy).textContent.trim()); }
+  });
+
+  el('courseSelect').addEventListener('change', () => selectCourse(el('courseSelect').value));
+  el('btnRefresh').addEventListener('click', async () => { await loadStudents(); toast('Đã làm mới dữ liệu'); });
+  el('btnRefresh2').addEventListener('click', async () => { await loadStudents(); toast('Đã làm mới dữ liệu'); });
+  el('btnCopyMsg').addEventListener('click', copyClassMessage);
+
+  let searchTimer = null;
+  el('search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { currentSearch = el('search').value; page = 0; renderStudents(); }, 150);
+  });
+  el('chips').addEventListener('click', (e) => {
+    const ch = e.target.closest('.chip');
+    if(!ch) return;
+    currentFilter = ch.dataset.filter; page = 0; renderStudents();
+  });
+  el('btnPrev').addEventListener('click', () => { if(page > 0){ page--; renderStudents(); } });
+  el('btnNext').addEventListener('click', () => { page++; renderStudents(); });
   el('btnExport').addEventListener('click', exportExcel);
-  el('btnPrev').addEventListener('click', () => { if(page > 0){ page--; loadStudents(); } });
-  el('btnNext').addEventListener('click', () => { page++; loadStudents(); });
+
+  el('btnToggleAdd').addEventListener('click', () => { if(el('addBox').classList.contains('hidden')) openAddBox(); else closeAddBox(); });
+  el('btnCancelAdd').addEventListener('click', closeAddBox);
   el('btnUpsert').addEventListener('click', upsertFromForm);
+  el('e_stt').addEventListener('input', updateSttHint);
+  ['e_name','e_stk','e_phone','e_zoom'].forEach(id => el(id).addEventListener('keydown', (e) => { if(e.key === 'Enter') upsertFromForm(); }));
+
+  const drop = el('drop');
+  drop.addEventListener('click', () => el('importFile').click());
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    readImportFile(e.dataTransfer.files && e.dataTransfer.files[0]);
+  });
+  el('importFile').addEventListener('change', () => readImportFile(el('importFile').files && el('importFile').files[0]));
+  el('btnImport').addEventListener('click', confirmImport);
+  el('btnImportCancel').addEventListener('click', resetImport);
+  el('btnTemplate').addEventListener('click', downloadTemplate);
+
+  el('btnSaveSettings').addEventListener('click', saveSettings);
+  el('s_link').addEventListener('input', () => { autoFillMeetingId(el('s_link'), el('s_id'), el('sLinkHint')); updateTestZoom(); });
+
+  el('btnToggleNewCourse').addEventListener('click', () => {
+    el('newCourseForm').classList.toggle('hidden');
+    if(!el('newCourseForm').classList.contains('hidden')) el('nc_name').focus();
+  });
+  el('btnCancelNewCourse').addEventListener('click', () => el('newCourseForm').classList.add('hidden'));
+  el('btnCreateCourse').addEventListener('click', createCourse);
+  el('nc_name').addEventListener('input', () => { if(!slugTouched) el('nc_slug').value = slugify(el('nc_name').value); checkSlug(); });
+  el('nc_slug').addEventListener('input', () => { slugTouched = el('nc_slug').value.trim() !== ''; checkSlug(); });
+  el('nc_link').addEventListener('input', () => autoFillMeetingId(el('nc_link'), el('nc_id'), null));
+  function checkSlug(){
+    const s = el('nc_slug').value.trim().toLowerCase();
+    const h = el('ncSlugHint');
+    if(!s){ h.textContent = ''; return; }
+    if(courses.some(c => c.slug === s)){ h.textContent = 'Mã này đã có lớp dùng.'; h.className = 'hint warn'; }
+    else { h.textContent = `Link lớp sẽ là …?course=${s}`; h.className = 'hint'; }
+  }
 })();
 </script>
 </body>
